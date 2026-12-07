@@ -457,9 +457,12 @@ async def run() -> dict:
             slots = min(MAX_NEW_PER_RUN, MAX_OPEN - live)
             for c in await screen(out.get("calls"), {a["n"]: a for a in articles}, taken, slots, log, price_of):
                 cited = c.pop("_cited")
+                benchmark = sources.benchmark_for(c["instrument"])
                 call_id = store.create_call(
                     {
                         **c,
+                        "benchmark": benchmark,
+                        "benchmark_entry": await price_of(benchmark) if benchmark else None,
                         "model": llm.MODEL,
                         "evidence": [{k: a[k] for k in ("title", "url", "source", "published", "kind")} for a in cited],
                     }

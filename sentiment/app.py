@@ -6,6 +6,7 @@ import os
 import re
 import time
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
@@ -60,32 +61,85 @@ def _public(a: dict) -> dict:
     return {k: a[k] for k in ("title", "url", "source", "published", "score")}
 
 
-def _with_return(call: dict) -> dict:
-    """Add the direction-adjusted return since entry (short calls gain when the price falls)."""
+def _with_return(call: dict, path: list[dict] | None = None) -> dict:
+    """Add performance figures: return since entry in the call's direction (a short gains when the
+    price falls), and from the daily path the excess over the benchmark, the peak and the worst point."""
+    sign = 1 if call["direction"] == "long" else -1
+    entry, bench_entry = call["entry_price"], call.get("benchmark_entry")
     price = call["close_price"] if call["status"] != "open" else call["last_price"]
-    call["return_pct"] = None
-    if price and call["entry_price"]:
-        sign = 1 if call["direction"] == "long" else -1
-        call["return_pct"] = sign * (price / call["entry_price"] - 1) * 100
+    call["return_pct"] = sign * (price / entry - 1) * 100 if price and entry else None
+
+    points = []
+    for row in path or []:
+        if not entry:
+            break
+        ret = sign * (row["price"] / entry - 1) * 100
+        excess = ret - sign * (row["benchmark"] / bench_entry - 1) * 100 if row["benchmark"] and bench_entry else None
+        points.append({"day": row["day"], "return_pct": ret, "excess_pct": excess})
+    call["path"] = points
+    call["excess_pct"] = points[-1]["excess_pct"] if points else None
+    call["peak_pct"] = max((p["return_pct"] for p in points), default=None)
+    call["worst_pct"] = min((p["return_pct"] for p in points), default=None)
     return call
 
 
-def _review_stats(calls: list[dict]) -> list[dict]:
-    """Performance split by review outcome, so the value of the manual filter is visible."""
+def _group_stats(calls: list[dict], key: str, values: list) -> list[dict]:
     out = []
-    for status in ("unreviewed", "confirmed", "adjusted", "rejected"):
-        group = [c for c in calls if c["review_status"] == status]
+    for value in values:
+        group = [c for c in calls if c[key] == value]
         rets = [c["return_pct"] for c in group if c["return_pct"] is not None]
+        excess = [c["excess_pct"] for c in group if c["excess_pct"] is not None]
         out.append(
             {
-                "review_status": status,
+                key: value,
                 "calls": len(group),
+                "closed": sum(1 for c in group if c["status"] != "open"),
+                "measured": len(rets),
                 "avg_return_pct": sum(rets) / len(rets) if rets else None,
                 "winners": sum(1 for r in rets if r > 0),
-                "measured": len(rets),
+                "benchmarked": len(excess),
+                "avg_excess_pct": sum(excess) / len(excess) if excess else None,
+                "beat_benchmark": sum(1 for e in excess if e > 0),
             }
         )
     return out
+
+
+def _scorecard(calls: list[dict]) -> dict:
+    """Performance by review outcome (is the manual filter adding value?) and by conviction (is it calibrated?)."""
+    return {
+        "by_review": _group_stats(calls, "review_status", ["unreviewed", "confirmed", "adjusted", "rejected"]),
+        "by_conviction": _group_stats(calls, "conviction", [5, 4, 3, 2, 1]),
+    }
+
+
+def _all_calls(status: str | None = None, review: str | None = None) -> list[dict]:
+    paths = store.paths()
+    return [_with_return(c, paths.get(c["id"])) for c in store.list_calls(status, review)]
+
+
+async def _update_paths(open_calls: list[dict], prices: dict[str, float | None], now: int) -> None:
+    """Write today's price for every open call. The first write of a day also (re)loads the earlier
+    days from daily closes, which fills gaps left while the service was down."""
+    today = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d")
+    rows: list[tuple[int, str, float, float | None]] = []
+    stale = [c for c in open_calls if not store.has_price(c["id"], today)]
+    if stale:
+        symbols = sorted({s for c in stale for s in (c["instrument"], c.get("benchmark")) if s})
+        async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers={"User-Agent": sources.USER_AGENT}) as client:
+            fetched = await asyncio.gather(*[sources.daily_closes(client, s) for s in symbols], return_exceptions=True)
+        closes = {s: (f if isinstance(f, dict) else {}) for s, f in zip(symbols, fetched)}
+        for c in stale:
+            first = datetime.fromtimestamp(c["created"], timezone.utc).strftime("%Y-%m-%d")
+            bench = closes.get(c.get("benchmark") or "", {})
+            for day, close in closes[c["instrument"]].items():
+                if first <= day < today:
+                    rows.append((c["id"], day, close, bench.get(day)))
+    for c in open_calls:
+        price = prices.get(c["instrument"])
+        if price:
+            rows.append((c["id"], today, price, prices.get(c.get("benchmark") or "")))
+    store.save_prices(rows)
 
 
 async def refresh() -> None:
@@ -103,7 +157,8 @@ async def _refresh() -> None:
     errors: list[str] = []
     tickers = store.watchlist()
     open_calls = store.list_calls(status="open")
-    instruments = sorted({c["instrument"] for c in open_calls})
+    # Prices are fetched for each call's instrument and for its benchmark.
+    instruments = sorted({s for c in open_calls for s in (c["instrument"], c.get("benchmark")) if s})
     now = int(time.time())
     week_ago = now - 7 * 86400
 
@@ -126,6 +181,10 @@ async def _refresh() -> None:
 
     # Mark open calls to market; a call past its horizon expires at the current price.
     prices = {i: q.get("price") for i, q in zip(instruments, call_quotes)}
+    try:
+        await _update_paths(open_calls, prices, now)
+    except Exception as e:
+        errors.append(f"price paths: {type(e).__name__}: {str(e)[:120]}")
     for c in open_calls:
         price = prices.get(c["instrument"])
         if price:
@@ -239,7 +298,7 @@ def healthz():
 
 @app.get("/api/state")
 def state():
-    calls = [_with_return(c) for c in store.list_calls()]
+    calls = _all_calls()
     suggestions = store.close_suggestions()
     for c in calls:
         c["close_suggested"] = suggestions.get(c["id"]) if c["status"] == "open" else None
@@ -247,7 +306,7 @@ def state():
         **_state,
         "watchlist": store.watchlist(),
         "calls": calls,
-        "review_stats": _review_stats(calls),
+        "scorecard": _scorecard(calls),
         "analyst": {
             "enabled": llm.enabled(),
             "model": llm.MODEL,
@@ -306,14 +365,18 @@ def _call_or_404(call_id: int) -> dict:
     return call
 
 
+def _one(call_id: int) -> dict:
+    return _with_return(_call_or_404(call_id), store.paths().get(call_id))
+
+
 @app.get("/api/calls")
 def calls(status: str | None = None, review: str | None = None):
-    return [_with_return(c) for c in store.list_calls(status, review)]
+    return _all_calls(status, review)
 
 
 @app.get("/api/calls/{call_id}")
 def call(call_id: int):
-    return _with_return(_call_or_404(call_id))
+    return _one(call_id)
 
 
 @app.post("/api/calls/{call_id}/review", dependencies=[Depends(require_token)])
@@ -325,7 +388,7 @@ def review(call_id: int, body: Review):
     if body.verdict == "adjusted" and not changes:
         raise HTTPException(400, "Verdict 'adjusted' needs at least one changed field")
     store.review_call(call_id, body.verdict, body.notes, body.reviewer, changes)
-    return _with_return(store.get_call(call_id))
+    return _one(call_id)
 
 
 @app.post("/api/calls/{call_id}/close", dependencies=[Depends(require_token)])
@@ -334,7 +397,7 @@ def close(call_id: int, body: Close):
     if c["status"] != "open":
         raise HTTPException(400, "Call is not open")
     store.close_call(call_id, "closed", body.reason, c["last_price"], body.actor)
-    return _with_return(store.get_call(call_id))
+    return _one(call_id)
 
 
 @app.post("/api/analyse", dependencies=[Depends(require_token)])

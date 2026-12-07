@@ -12,7 +12,7 @@ import ipaddress
 import socket
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import quote, urljoin, urlsplit
 
@@ -218,6 +218,26 @@ async def quote_price(client: httpx.AsyncClient, ticker: str) -> dict:
         "change_pct": (price / prev - 1) * 100 if price and prev else None,
         "name": meta.get("shortName") or meta.get("longName") or "",
         "currency": meta.get("currency") or "",
+    }
+
+
+def benchmark_for(instrument: str) -> str | None:
+    """What a call on this instrument is measured against: QQQ for equities and ETFs, nothing for crypto and FX."""
+    return None if instrument.endswith("-USD") or "=" in instrument or instrument.startswith("^") else "QQQ"
+
+
+async def daily_closes(client: httpx.AsyncClient, symbol: str) -> dict[str, float]:
+    """Daily closing prices for the last six months, keyed by UTC date."""
+    r = await client.get(
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(symbol)}", params={"range": "6mo", "interval": "1d"}
+    )
+    r.raise_for_status()
+    result = r.json()["chart"]["result"][0]
+    closes = result["indicators"]["quote"][0].get("close") or []
+    return {
+        datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d"): c
+        for ts, c in zip(result.get("timestamp") or [], closes)
+        if c is not None
     }
 
 

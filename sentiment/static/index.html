@@ -139,11 +139,14 @@
 
   <div class="cols">
     <section class="card">
-      <h2>Performance by review outcome <span class="sub">return since entry, in the call's direction</span></h2>
+      <h2>Scorecard <span class="sub">return since entry in the call's direction · excess is over QQQ, equities only</span></h2>
       <div class="scroll"><table>
-        <thead><tr><th>Review outcome</th><th class="num">Calls</th><th class="num">Average return</th><th class="num">Positive</th></tr></thead>
+        <thead><tr><th>Review outcome</th><th class="num">Calls</th><th class="num">Avg return</th><th class="num">Positive</th><th class="num">Avg excess</th><th class="num">Beat QQQ</th></tr></thead>
         <tbody id="stats"></tbody>
+        <thead><tr><th style="padding-top:14px">Conviction</th><th class="num">Calls</th><th class="num">Avg return</th><th class="num">Positive</th><th class="num">Avg excess</th><th class="num">Beat QQQ</th></tr></thead>
+        <tbody id="stats2"></tbody>
       </table></div>
+      <div class="sub" style="margin-top:8px">Small samples say little: read the counts before the averages.</div>
     </section>
     <section class="card">
       <h2>Last analyst run</h2>
@@ -237,12 +240,15 @@ function callCard(c) {
       <span class="badge"><i>${c.direction === "long" ? "▲" : "▼"}</i>${c.direction.toUpperCase()} ${esc(c.instrument)}</span>
       <span class="title">${esc(c.title)}</span>
       <span class="badge ${esc(c.review_status)}"><i>${icon}</i>${label}</span>
+      ${pathLine(c)}
       <span class="ret" data-tip="Return since entry, counted in the call's direction">${pct(c.return_pct, 1)}</span>
     </div>
     <div class="meta">
       <span>#${c.id} · opened ${day(c.created)}</span><span>${esc(life)}</span>
       <span>Conviction ${c.conviction}/5 ${conv}</span>
       <span>Entry ${money(c.entry_price)} → ${money(c.status === "open" ? c.last_price : c.close_price)}</span>
+      ${c.excess_pct == null ? "" : `<span>${signed(c.excess_pct, 1)}% vs ${esc(c.benchmark)}</span>`}
+      ${c.peak_pct == null ? "" : `<span>Peak ${signed(c.peak_pct, 1)}% · worst ${signed(c.worst_pct, 1)}%</span>`}
     </div>
     <p>${esc(c.thesis)}</p>
     ${reviewed}${suggested}
@@ -258,6 +264,26 @@ function callCard(c) {
       <div class="sub">Model: ${esc(c.model || "–")}</div>
     </details>
   </article>`;
+}
+
+// Return since entry, one point per day: a 2px line over a zero baseline, with a hover target per day.
+function pathLine(c) {
+  const pts = c.path || [];
+  if (pts.length < 2) return "";
+  const W = 150, H = 36, pad = 3, vals = pts.map((p) => p.return_pct);
+  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1;
+  const x = (i) => pad + (i / (pts.length - 1)) * (W - 2 * pad), y = (v) => pad + (1 - (v - lo) / span) * (H - 2 * pad);
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.return_pct).toFixed(1)}`).join("");
+  const step = (W - 2 * pad) / (pts.length - 1);
+  const hits = pts.map((p, i) => {
+    const tip = `${p.day}: ${signed(p.return_pct, 1)}%` + (p.excess_pct == null ? "" : ` (${signed(p.excess_pct, 1)}% vs ${c.benchmark})`);
+    return `<rect x="${(x(i) - step / 2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="${H}" fill="transparent" data-tip="${esc(tip)}"/>`;
+  }).join("");
+  const last = pts.length - 1;
+  return `<svg width="${W}" height="${H}" role="img" aria-label="Return since entry, by day">
+    <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)"/>
+    <path d="${line}" fill="none" stroke="var(--seq)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(last)}" cy="${y(vals[last])}" r="4" fill="var(--seq)" stroke="var(--surface)" stroke-width="2"/>${hits}</svg>`;
 }
 
 function scoreBar(score) {
@@ -302,10 +328,13 @@ function renderCalls(s) {
     : "No calls yet. Most analyst runs produce none by design; calls appear only when the news supports a strong thesis.";
   $("calls").innerHTML = shown.length ? shown.map(callCard).join("") : `<div class="empty">${none}</div>`;
 
-  $("stats").innerHTML = s.review_stats.map((r) => `<tr>
-    <td><span class="badge ${esc(r.review_status)}"><i>${REVIEW[r.review_status][0]}</i>${REVIEW[r.review_status][1]}</span></td>
-    <td class="num">${r.calls}</td><td class="num">${pct(r.avg_return_pct, 1)}</td>
-    <td class="num">${r.measured ? `${r.winners} of ${r.measured}` : "–"}</td></tr>`).join("");
+  const cells = (r) => `<td class="num" data-tip="${r.closed} closed, ${r.calls - r.closed} open">${r.calls}</td><td class="num">${pct(r.avg_return_pct, 1)}</td>
+    <td class="num">${r.measured ? `${r.winners} of ${r.measured}` : "–"}</td><td class="num">${pct(r.avg_excess_pct, 1)}</td>
+    <td class="num">${r.benchmarked ? `${r.beat_benchmark} of ${r.benchmarked}` : "–"}</td>`;
+  $("stats").innerHTML = s.scorecard.by_review.map((r) => `<tr>
+    <td><span class="badge ${esc(r.review_status)}"><i>${REVIEW[r.review_status][0]}</i>${REVIEW[r.review_status][1]}</span></td>${cells(r)}</tr>`).join("");
+  $("stats2").innerHTML = s.scorecard.by_conviction.filter((r) => r.calls).map((r) => `<tr>
+    <td>${r.conviction}/5</td>${cells(r)}</tr>`).join("") || '<tr><td colspan="6" class="sub">No calls yet.</td></tr>';
 
   const run = an.last_run;
   $("run").innerHTML = !run ? (an.enabled ? "No run yet." : "Analyst is off.") :

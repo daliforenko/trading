@@ -64,6 +64,9 @@ def _detail(c: dict) -> str:
         _summary(c),
         "",
         f"Entry {c['entry_price']}  last {c['last_price']}  close {c['close_price'] or '-'}  model {c['model']}",
+        "Path: " + ("no daily prices yet" if not c.get("path") else
+                    f"{len(c['path'])} days, peak {c['peak_pct']:+.1f}%, worst {c['worst_pct']:+.1f}%"
+                    + ("" if c["excess_pct"] is None else f", {c['excess_pct']:+.1f}% vs {c['benchmark']}")),
         "",
         "THESIS",
         c["thesis"],
@@ -141,12 +144,19 @@ def main() -> None:
         out = _request("POST", "/api/analyse")
         text = "Analyst run started; check `list` in a few minutes."
     else:
-        out = _request("GET", "/api/state")["review_stats"]
-        text = "\n".join(
-            f"{s['review_status']:<11} {s['calls']:>3} calls  "
-            + ("no measured returns" if s["avg_return_pct"] is None else f"avg {s['avg_return_pct']:+.1f}%  {s['winners']}/{s['measured']} positive")
-            for s in out
-        )
+        out = _request("GET", "/api/state")["scorecard"]
+
+        def table(rows: list[dict], key: str) -> list[str]:
+            lines = []
+            for r in rows:
+                if not r["calls"]:
+                    continue
+                ret = "no measured returns" if r["avg_return_pct"] is None else f"avg {r['avg_return_pct']:+.1f}%  {r['winners']}/{r['measured']} positive"
+                exc = "" if r["avg_excess_pct"] is None else f"  vs benchmark {r['avg_excess_pct']:+.1f}%  {r['beat_benchmark']}/{r['benchmarked']} ahead"
+                lines.append(f"  {str(r[key]):<11} {r['calls']:>3} calls ({r['closed']} closed)  {ret}{exc}")
+            return lines or ["  no calls yet"]
+
+        text = "\n".join(["BY REVIEW OUTCOME", *table(out["by_review"], "review_status"), "", "BY CONVICTION", *table(out["by_conviction"], "conviction")])
     print(json.dumps(out, indent=2) if a.json else text)
 
 

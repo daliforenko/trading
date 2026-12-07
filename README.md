@@ -53,6 +53,14 @@ stored with reviewer, date and notes, and appended to the call's history. A reje
 tracked to its horizon, so the stats can compare returns of confirmed, rejected and unreviewed calls.
 The engine never closes a reviewed call; it only notes that it would.
 
+## Measuring calls
+
+Every open call gets one price per day, with QQQ's price alongside for equities (crypto has no
+benchmark). From that path each call shows its return, its excess over the benchmark, its peak and
+its worst point. The scorecard on the dashboard (`python -m sentiment.cli stats`) averages these by
+review outcome, to show whether your review adds value over the raw engine, and by conviction, to
+show whether conviction means anything.
+
 ## Notifications
 
 With a Telegram bot configured, the service posts when a call is opened, when the analyst closes a

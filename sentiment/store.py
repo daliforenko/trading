@@ -58,6 +58,12 @@ def db() -> sqlite3.Connection:
             );
             CREATE INDEX IF NOT EXISTS call_events_call ON call_events (call_id, ts);
 
+            -- One price per call per day (UTC), with the benchmark's price on the same day.
+            CREATE TABLE IF NOT EXISTS call_prices (
+                call_id INTEGER NOT NULL, day TEXT NOT NULL, price REAL NOT NULL, benchmark REAL,
+                PRIMARY KEY (call_id, day)
+            );
+
             CREATE TABLE IF NOT EXISTS analyst_runs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, triaged INTEGER, material INTEGER,
                 candidates INTEGER, accepted INTEGER, log TEXT, error TEXT
@@ -65,13 +71,14 @@ def db() -> sqlite3.Connection:
             """
         )
         # Columns added after the first release; existing databases get them here.
-        have = {r["name"] for r in _db.execute("PRAGMA table_info(articles)")}
-        for column, ddl in (
-            ("body_tried", "INTEGER NOT NULL DEFAULT 0"),  # full text was fetched, or the attempt failed
-            ("digest", "TEXT"),  # LLM condensation of the full text, used in place of the feed summary
+        for table, column, ddl in (
+            ("articles", "body_tried", "INTEGER NOT NULL DEFAULT 0"),  # full text fetched, or the attempt failed
+            ("articles", "digest", "TEXT"),  # LLM condensation of the full text, used instead of the feed summary
+            ("calls", "benchmark", "TEXT"),  # symbol the call is measured against; NULL for crypto
+            ("calls", "benchmark_entry", "REAL"),
         ):
-            if column not in have:
-                _db.execute(f"ALTER TABLE articles ADD COLUMN {column} {ddl}")
+            if column not in {r["name"] for r in _db.execute(f"PRAGMA table_info({table})")}:
+                _db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
         if not _db.execute("SELECT 1 FROM watchlist LIMIT 1").fetchone():
             now = int(time.time())
             _db.executemany(
@@ -207,14 +214,16 @@ def create_call(c: dict) -> int:
     now = int(time.time())
     cur = db().execute(
         "INSERT INTO calls (created, instrument, direction, horizon_days, expires, conviction, title, thesis,"
-        " reasoning, risks, invalidation, priced_in, critique, evidence, entry_price, last_price, last_price_ts, model)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " reasoning, risks, invalidation, priced_in, critique, evidence, entry_price, last_price, last_price_ts, model,"
+        " benchmark, benchmark_entry)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             now, c["instrument"], c["direction"], c["horizon_days"], now + c["horizon_days"] * 86400,
             c["conviction"], c["title"], c["thesis"], json.dumps(c.get("reasoning") or []),
             json.dumps(c.get("risks") or []), c.get("invalidation"), c.get("priced_in"),
             json.dumps(c.get("critique") or {}), json.dumps(c.get("evidence") or []),
             c.get("entry_price"), c.get("entry_price"), now, c.get("model"),
+            c.get("benchmark"), c.get("benchmark_entry"),
         ),
     )
     db().commit()
@@ -277,6 +286,26 @@ def review_call(call_id: int, verdict: str, notes: str, reviewer: str, changes: 
         call_id, review_status=verdict, review_notes=notes, reviewed_at=int(time.time()), reviewer=reviewer, **fields
     )
     add_event(call_id, "review", verdict, {"reviewer": reviewer, "notes": notes, "before": before, "after": changes})
+
+
+# --- price paths ---------------------------------------------------------------------------
+
+
+def has_price(call_id: int, day: str) -> bool:
+    return bool(db().execute("SELECT 1 FROM call_prices WHERE call_id = ? AND day = ?", (call_id, day)).fetchone())
+
+
+def save_prices(rows: list[tuple[int, str, float, float | None]]) -> None:
+    """rows: (call_id, day, price, benchmark). A later price for the same day replaces the earlier one."""
+    db().executemany("INSERT OR REPLACE INTO call_prices (call_id, day, price, benchmark) VALUES (?, ?, ?, ?)", rows)
+    db().commit()
+
+
+def paths() -> dict[int, list[dict]]:
+    out: dict[int, list[dict]] = {}
+    for r in db().execute("SELECT call_id, day, price, benchmark FROM call_prices ORDER BY call_id, day"):
+        out.setdefault(r["call_id"], []).append({"day": r["day"], "price": r["price"], "benchmark": r["benchmark"]})
+    return out
 
 
 # --- analyst runs --------------------------------------------------------------------------
