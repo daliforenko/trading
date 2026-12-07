@@ -251,6 +251,10 @@ def list_calls(status: str | None = None, review: str | None = None) -> list[dic
     return [_row(r) for r in db().execute(sql + " ORDER BY created DESC, id DESC", args)]
 
 
+def has_event(call_id: int, kind: str) -> bool:
+    return bool(db().execute("SELECT 1 FROM call_events WHERE call_id = ? AND kind = ? LIMIT 1", (call_id, kind)).fetchone())
+
+
 def close_suggestions() -> dict[int, str]:
     """Latest "the engine would close this" note per call (raised only on calls the user has reviewed)."""
     rows = db().execute("SELECT call_id, detail FROM call_events WHERE kind = 'close_suggested' ORDER BY id")

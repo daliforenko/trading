@@ -53,6 +53,13 @@ stored with reviewer, date and notes, and appended to the call's history. A reje
 tracked to its horizon, so the stats can compare returns of confirmed, rejected and unreviewed calls.
 The engine never closes a reviewed call; it only notes that it would.
 
+## Notifications
+
+With a Telegram bot configured, the service posts when a call is opened, when the analyst closes a
+call or would close one you reviewed, three days before a call reaches its horizon, and when it
+expires. Each links to the call on the dashboard. `python -m sentiment.notify chats` lists the chats
+that have messaged the bot (to find the chat id); `python -m sentiment.notify test` sends a test.
+
 ## Run
 
     uv run python -m sentiment      # http://127.0.0.1:8787
@@ -63,6 +70,8 @@ The engine never closes a reviewed call; it only notes that it would.
 | `LLM_MODEL` | Default `qwen4-35b-a3b` |
 | `LLM_PROXY` | HTTP proxy for LLM requests only |
 | `API_TOKEN` | Bearer token required for every write. Set it whenever the service is not on localhost. |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Telegram notifications; off when unset |
+| `PUBLIC_URL` | Dashboard URL used for links in notifications |
 | `ANALYST_INTERVAL_HOURS` | Default 24 |
 | `ANALYST_MIN_CONVICTION`, `ANALYST_MAX_NEW_CALLS`, `ANALYST_MAX_OPEN_CALLS` | Defaults 3, 2, 8 |
 | `ANALYST_MIN_CRITIC_CONVICTION` | Default 2: the lowest critic conviction a call survives with |
@@ -80,6 +89,7 @@ The engine never closes a reviewed call; it only notes that it would.
 | `sentiment/store.py` | SQLite: articles, calls, call history, analyst runs, watchlist |
 | `sentiment/app.py` | FastAPI app, refresh and analyst loops, JSON API |
 | `sentiment/cli.py` | Review CLI |
+| `sentiment/notify.py` | Telegram notifications |
 | `sentiment/evals.py`, `evals/cases/` | Golden cases and their runner |
 | `sentiment/scoring.py`, `signals.py` | Lexicon sentiment for the watchlist context panel (not used for calls) |
 | `sentiment/static/index.html` | Dashboard |

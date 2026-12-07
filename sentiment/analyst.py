@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 
 import httpx
 
-from . import llm, scoring, sources, store
+from . import llm, notify, scoring, sources, store
 
 MIN_CONVICTION = int(os.environ.get("ANALYST_MIN_CONVICTION", "3"))  # floor for the proposing pass
 # The critic rates lower than the proposer by design. A call survives when its core thesis holds and the
@@ -327,8 +327,11 @@ async def _apply_updates(updates: list, open_calls: list[dict], client: httpx.As
         reason = str(u.get("reason") or "")[:500]
         if call["review_status"] in ("confirmed", "adjusted"):
             # A call the user signed off on is theirs to close; the engine only raises its hand.
-            store.add_event(call["id"], "engine", "close_suggested", {"reason": reason})
-            log.append(f"#{call['id']} {call['instrument']}: suggested closing a reviewed call")
+            # Raised once per call: the analyst would otherwise repeat it on every daily run.
+            if call["id"] not in store.close_suggestions():
+                store.add_event(call["id"], "engine", "close_suggested", {"reason": reason})
+                log.append(f"#{call['id']} {call['instrument']}: suggested closing a reviewed call")
+                await notify.close_suggested(call, reason)
             continue
         try:
             price = (await sources.quote_price(client, call["instrument"])).get("price")
@@ -336,6 +339,7 @@ async def _apply_updates(updates: list, open_calls: list[dict], client: httpx.As
             price = call["last_price"]
         store.close_call(call["id"], "closed", reason, price, "engine")
         log.append(f"#{call['id']} {call['instrument']}: closed ({reason[:80]})")
+        await notify.call_closed(call, reason)
 
 
 async def synthesise(articles: list[dict], open_calls: list[dict], now: int) -> dict:
@@ -465,6 +469,7 @@ async def run() -> dict:
                     f"opened #{call_id}: {c['direction']} {c['instrument']}, {c['horizon_days']}d, "
                     f"conviction {c['conviction']} -- {c['title']}"
                 )
+                await notify.call_opened(store.get_call(call_id))
         return {"accepted": accepted}
     except Exception as e:
         error = f"{type(e).__name__}: {str(e)[:300]}"

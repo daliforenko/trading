@@ -232,7 +232,7 @@ function callCard(c) {
   const suggested = c.close_suggested ? `<div class="note-box"><b>The analyst would now close this call</b><div>${esc(c.close_suggested)}</div></div>` : "";
   const evidence = (c.evidence || []).map((e) => `<li>${link(e.url, e.title)} <span class="sub">${esc(e.source)} · ${day(e.published)}${e.kind ? " · " + esc(e.kind) : ""}</span></li>`).join("");
   const crit = c.critique || {};
-  return `<article class="call">
+  return `<article class="call" id="call-${c.id}">
     <div class="head">
       <span class="badge"><i>${c.direction === "long" ? "▲" : "▼"}</i>${c.direction.toUpperCase()} ${esc(c.instrument)}</span>
       <span class="title">${esc(c.title)}</span>
@@ -312,7 +312,7 @@ function renderCalls(s) {
     `<div>${ago(run.ts)} · ${run.triaged} articles triaged · ${run.material} material · ${run.candidates} candidates · <b>${run.accepted} new calls</b></div>
      ${run.error ? `<div class="down">Failed: ${esc(run.error)}</div>` : ""}
      <details><summary>Run log</summary><pre>${esc((run.log || []).join("\n") || "empty")}</pre></details>
-     <div>Model ${esc(an.model)} · runs every ${an.interval_hours}h</div>`;
+     <div>Model ${esc(an.model)} · runs every ${an.interval_hours}h · Telegram notifications ${s.notifications ? "on" : "off"}</div>`;
   $("analyse").disabled = !an.enabled || !!s.analysing;
   $("analyse").textContent = s.analysing ? "Analyst running…" : "Run analyst now";
 }
@@ -420,7 +420,12 @@ document.addEventListener("mousemove", (e) => {
   tip.style.top = e.clientY + 14 + "px";
 });
 
-load();
+load().then(() => {
+  const m = location.hash.match(/^#call-(\d+)$/);
+  if (!m || !state) return;
+  tab = "all"; openCalls.add(Number(m[1])); render();
+  document.getElementById("call-" + m[1])?.scrollIntoView();
+});
 setInterval(load, 30000);
 </script>
 </body>

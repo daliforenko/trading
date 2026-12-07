@@ -13,11 +13,12 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import analyst, llm, scoring, signals, sources, store
+from . import analyst, llm, notify, scoring, signals, sources, store
 
 REFRESH_SECONDS = int(os.environ.get("REFRESH_SECONDS", "900"))
 ANALYST_INTERVAL_HOURS = float(os.environ.get("ANALYST_INTERVAL_HOURS", "24"))
 API_TOKEN = os.environ.get("API_TOKEN", "")
+EXPIRY_NOTICE_DAYS = 3
 TICKER_RE = re.compile(r"^[A-Z][A-Z0-9.\-]{0,8}$")
 STATIC = Path(__file__).parent / "static"
 
@@ -131,6 +132,11 @@ async def _refresh() -> None:
             store.update_call(c["id"], last_price=price, last_price_ts=now)
         if now >= c["expires"]:
             store.close_call(c["id"], "expired", f"Reached its {c['horizon_days']}-day horizon", price or c["last_price"], "engine")
+            await notify.call_expired(c, _with_return(store.get_call(c["id"]))["return_pct"])
+        elif c["expires"] - now <= EXPIRY_NOTICE_DAYS * 86400 and not store.has_event(c["id"], "expiry_notice"):
+            # Once per call, while there is still time to act on it.
+            store.add_event(c["id"], "engine", "expiry_notice", {})
+            await notify.expiring(c, max(1, round((c["expires"] - now) / 86400)))
 
     store.save_articles(store.MARKET, _score_articles(market_items))
     market_articles = store.articles(store.MARKET, week_ago)
@@ -248,6 +254,7 @@ def state():
             "interval_hours": ANALYST_INTERVAL_HOURS,
             "last_run": store.last_run(),
         },
+        "notifications": notify.enabled(),
     }
 
 
