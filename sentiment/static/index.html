@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sentiment Dashboard</title>
+<title>Trading Calls</title>
 <style>
   :root {
     color-scheme: light;
     --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
     --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --hover: rgba(11,11,11,0.04);
     --pos: #2a78d6; --neg: #e34948; --mid: #f0efec; --seq: #2a78d6;
-    --good: #0ca30c; --critical: #d03b3b; --up-text: #006300; --down-text: #b02a2a;
+    --good: #0ca30c; --critical: #d03b3b; --warning: #fab219; --up-text: #006300; --down-text: #b02a2a;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -28,6 +28,7 @@
   header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 16px; }
   h1 { font-size: 20px; margin: 0; }
   h2 { font-size: 14px; margin: 0 0 12px; font-weight: 600; }
+  h3 { font-size: 12px; margin: 14px 0 4px; font-weight: 600; color: var(--ink-2); }
   .sub { color: var(--muted); font-size: 12px; font-weight: 400; }
   .spacer { flex: 1; }
   button, input { font: inherit; color: inherit; }
@@ -38,11 +39,13 @@
   input { background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
     padding: 5px 8px; width: 110px; text-transform: uppercase; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  section.card { margin-top: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
   .tile .label { color: var(--ink-2); font-size: 12px; }
   .tile .value { font-size: 28px; font-weight: 600; line-height: 1.2; margin: 2px 0; }
   .tile .note { color: var(--muted); font-size: 12px; }
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cols section.card { min-width: 0; }
   @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
   .scroll { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
@@ -56,11 +59,31 @@
   .nm { color: var(--muted); font-size: 12px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
   .up { color: var(--up-text); } .down { color: var(--down-text); }
   .badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border);
-    border-radius: 999px; padding: 2px 10px 2px 8px; font-weight: 600; font-size: 12px; }
-  .badge i { font-style: normal; font-size: 10px; }
-  .badge.BUY i { color: var(--good); } .badge.SELL i { color: var(--critical); } .badge.HOLD i { color: var(--muted); }
-  .badge.BUY { border-color: var(--good); } .badge.SELL { border-color: var(--critical); }
-  /* diverging score bar: gray track, hairline zero, fill from centre */
+    border-radius: 999px; padding: 2px 10px 2px 8px; font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .badge i { font-style: normal; font-size: 10px; color: var(--muted); }
+  .badge.confirmed { border-color: var(--good); } .badge.confirmed i { color: var(--good); }
+  .badge.rejected { border-color: var(--critical); } .badge.rejected i { color: var(--critical); }
+  .badge.adjusted { border-color: var(--warning); } .badge.adjusted i { color: var(--warning); }
+  .badge.unreviewed { border-style: dashed; color: var(--ink-2); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+  /* calls */
+  .call { border-top: 1px solid var(--grid); padding: 14px 0; }
+  .call:first-child { border-top: 0; padding-top: 0; }
+  .call .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .call .title { font-weight: 600; flex: 1 1 320px; min-width: 0; }
+  .call .meta { color: var(--ink-2); font-size: 12px; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+  .call .ret { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .call p { margin: 8px 0 0; max-width: 90ch; }
+  .call details { margin-top: 8px; }
+  .call summary { cursor: pointer; color: var(--ink-2); font-size: 12px; }
+  .call ol, .call ul { margin: 4px 0; padding-left: 20px; max-width: 90ch; }
+  .call a { color: var(--ink); }
+  .conv { display: inline-flex; gap: 3px; vertical-align: middle; margin-left: 4px; }
+  .conv span { width: 8px; height: 8px; border-radius: 50%; background: var(--mid); border: 1px solid var(--axis); }
+  .conv span.on { background: var(--ink-2); border-color: var(--ink-2); }
+  .note-box { border-left: 3px solid var(--axis); padding: 2px 0 2px 10px; margin-top: 8px; max-width: 90ch; }
+  /* sentiment */
   .sbar { display: flex; align-items: center; gap: 8px; }
   .sbar .track { position: relative; width: 120px; height: 8px; background: var(--mid); border-radius: 4px; }
   .sbar .zero { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--axis); }
@@ -72,12 +95,12 @@
   .mix span { border-radius: 2px; min-width: 2px; }
   .detail td { white-space: normal; background: var(--hover); padding: 12px 16px; }
   .news { list-style: none; margin: 0; padding: 0; }
-  .news li { display: grid; grid-template-columns: 40px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--grid); }
+  .news li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--grid); }
   .news li:last-child { border-bottom: 0; }
   .news a { color: var(--ink); text-decoration: none; }
   .news a:hover { text-decoration: underline; }
   .news .meta { color: var(--muted); font-size: 12px; }
-  .chip { font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; text-align: right; white-space: nowrap; }
+  .chip { font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; white-space: nowrap; }
   .chip::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
     margin-right: 5px; background: var(--axis); }
   .chip.p::before { background: var(--pos); } .chip.n::before { background: var(--neg); }
@@ -92,41 +115,64 @@
   #tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--page); font-size: 12px;
     padding: 4px 8px; border-radius: 6px; display: none; z-index: 10; white-space: nowrap; }
   footer { color: var(--muted); font-size: 12px; margin-top: 20px; max-width: 80ch; }
-  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+  .empty { color: var(--muted); padding: 24px 0; text-align: center; white-space: normal; }
+  pre { font-size: 12px; white-space: pre-wrap; margin: 6px 0 0; color: var(--ink-2); }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Sentiment Dashboard</h1>
+    <h1>Trading Calls</h1>
     <span class="sub" id="updated">Loading…</span>
     <span class="spacer"></span>
-    <form id="addform"><input id="addinput" placeholder="Add ticker" maxlength="7" aria-label="Add ticker"> <button>Add</button></form>
-    <button id="refresh">Refresh now</button>
+    <button id="analyse">Run analyst now</button>
+    <button id="refresh">Refresh prices and news</button>
   </header>
 
-  <section class="tiles" id="tiles"></section>
+  <div class="tiles" id="tiles"></div>
 
   <section class="card">
-    <h2>Watchlist calls</h2>
+    <h2>Calls <span class="sub">longer-term theses derived from technology news · reviewed ones are marked</span></h2>
+    <div class="tabs" id="tabs"></div>
+    <div id="calls"><div class="empty">Loading…</div></div>
+  </section>
+
+  <div class="cols">
+    <section class="card">
+      <h2>Performance by review outcome <span class="sub">return since entry, in the call's direction</span></h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Review outcome</th><th class="num">Calls</th><th class="num">Average return</th><th class="num">Positive</th></tr></thead>
+        <tbody id="stats"></tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <h2>Last analyst run</h2>
+      <div id="run" class="sub">–</div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Watchlist sentiment <span class="sub">context only, refreshed every few minutes · not calls</span></h2>
     <div class="legend">
       <span style="--c: var(--pos)">Positive sentiment</span>
       <span style="--c: var(--neg)">Negative sentiment</span>
       <span style="--c: var(--mid)">Neutral / no data</span>
+      <span class="spacer" style="flex:1"></span>
+      <form id="addform"><input id="addinput" placeholder="Add ticker" maxlength="9" aria-label="Add ticker"> <button>Add</button></form>
     </div>
     <div class="scroll"><table>
       <thead><tr>
-        <th>Ticker</th><th class="num">Price</th><th>Call</th><th>Sentiment score</th>
+        <th>Ticker</th><th class="num">Price</th><th>Lean</th><th>Sentiment score</th>
         <th>Confidence</th><th class="num">Headlines 72h</th><th class="num">Reddit 24h</th>
-        <th>7-day news sentiment</th><th class="num">Since call</th><th></th>
+        <th>7-day news sentiment</th><th></th>
       </tr></thead>
-      <tbody id="rows"><tr><td colspan="10" class="empty">Fetching sources — first load takes a few seconds…</td></tr></tbody>
+      <tbody id="rows"><tr><td colspan="9" class="empty">Fetching sources — first load takes a few seconds…</td></tr></tbody>
     </table></div>
   </section>
 
   <div class="cols">
     <section class="card">
-      <h2>Trending on Reddit <span class="sub">mentions, last 24h · WSB, r/stocks, r/investing…</span></h2>
+      <h2>Trending on Reddit <span class="sub">mentions, last 24h</span></h2>
       <div id="trending"></div>
     </section>
     <section class="card">
@@ -135,18 +181,10 @@
     </section>
   </div>
 
-  <section class="card" style="margin-top:12px">
-    <h2>Call log <span class="sub">recorded each time a call changes</span></h2>
-    <div class="scroll"><table>
-      <thead><tr><th>When</th><th>Ticker</th><th>Call</th><th class="num">Score</th><th class="num">Price at call</th></tr></thead>
-      <tbody id="calllog"></tbody>
-    </table></div>
-  </section>
-
   <div class="errors" id="errors"></div>
   <footer>
-    Calls come only from headline sentiment and Reddit mention volume — no price, fundamentals or technicals.
-    Scoring is lexicon-based and can misread headlines. This is a research aid, not financial advice.
+    Calls are generated by a language model reading public news and can be wrong, late or already priced in.
+    Returns shown are hypothetical, from the price when the call was recorded. A research aid, not financial advice.
   </footer>
 </main>
 <div id="tip"></div>
@@ -155,10 +193,22 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const signed = (n, d = 0) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toFixed(d);
-const ICON = { BUY: "▲", SELL: "▼", HOLD: "●" };
-const open = new Set();
-let state = null;
+const LEAN = { BUY: "Bullish", SELL: "Bearish", HOLD: "Neutral" };
+const REVIEW = {
+  unreviewed: ["○", "Not reviewed"], confirmed: ["✓", "Confirmed in review"],
+  rejected: ["✕", "Rejected in review"], adjusted: ["✎", "Adjusted in review"],
+};
+const TABS = [
+  ["open", "Open", (c) => c.status === "open" && c.review_status !== "rejected"],
+  ["pending", "Awaiting review", (c) => c.status === "open" && c.review_status === "unreviewed"],
+  ["reviewed", "Reviewed", (c) => c.review_status !== "unreviewed"],
+  ["closed", "Closed", (c) => c.status !== "open"],
+  ["all", "All", () => true],
+];
+const open = new Set(), openCalls = new Set();
+let state = null, tab = "open";
 
+const day = (ts) => new Date(ts * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 function ago(ts) {
   const s = Date.now() / 1000 - ts;
   if (s < 90) return "just now";
@@ -166,8 +216,49 @@ function ago(ts) {
   if (s < 86400) return Math.round(s / 3600) + "h ago";
   return Math.round(s / 86400) + "d ago";
 }
-const pct = (v) => v == null ? '<span class="sub">–</span>' : `<span class="${v >= 0 ? "up" : "down"}">${signed(v, 2)}%</span>`;
-const badge = (c) => `<span class="badge ${esc(c)}"><i>${ICON[c] || ""}</i>${esc(c)}</span>`;
+const pct = (v, d = 2) => v == null ? '<span class="sub">–</span>' : `<span class="${v >= 0 ? "up" : "down"}">${signed(v, d)}%</span>`;
+const money = (v) => v == null ? "–" : v.toLocaleString(undefined, { maximumFractionDigits: 2 });
+const link = (url, text) => /^https?:\/\//.test(url || "") ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text);
+const list = (items, tag = "ul") => items?.length ? `<${tag}>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</${tag}>` : '<div class="sub">–</div>';
+
+function callCard(c) {
+  const [icon, label] = REVIEW[c.review_status];
+  const left = Math.ceil((c.expires - Date.now() / 1000) / 86400);
+  const life = c.status === "open" ? `${c.horizon_days}-day horizon, ${left > 0 ? left + " days left" : "expiring"}`
+    : `${c.status} ${day(c.closed_ts)}`;
+  const conv = `<span class="conv" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= c.conviction ? "on" : ""}"></span>`).join("")}</span>`;
+  const reviewed = c.review_status === "unreviewed" ? "" :
+    `<div class="note-box"><b>${esc(label)}</b> <span class="sub">${esc(c.reviewer)} · ${day(c.reviewed_at)}</span><div>${esc(c.review_notes)}</div></div>`;
+  const suggested = c.close_suggested ? `<div class="note-box"><b>The analyst would now close this call</b><div>${esc(c.close_suggested)}</div></div>` : "";
+  const evidence = (c.evidence || []).map((e) => `<li>${link(e.url, e.title)} <span class="sub">${esc(e.source)} · ${day(e.published)}${e.kind ? " · " + esc(e.kind) : ""}</span></li>`).join("");
+  const crit = c.critique || {};
+  return `<article class="call">
+    <div class="head">
+      <span class="badge"><i>${c.direction === "long" ? "▲" : "▼"}</i>${c.direction.toUpperCase()} ${esc(c.instrument)}</span>
+      <span class="title">${esc(c.title)}</span>
+      <span class="badge ${esc(c.review_status)}"><i>${icon}</i>${label}</span>
+      <span class="ret" data-tip="Return since entry, counted in the call's direction">${pct(c.return_pct, 1)}</span>
+    </div>
+    <div class="meta">
+      <span>#${c.id} · opened ${day(c.created)}</span><span>${esc(life)}</span>
+      <span>Conviction ${c.conviction}/5 ${conv}</span>
+      <span>Entry ${money(c.entry_price)} → ${money(c.status === "open" ? c.last_price : c.close_price)}</span>
+    </div>
+    <p>${esc(c.thesis)}</p>
+    ${reviewed}${suggested}
+    ${c.close_reason ? `<div class="note-box"><b>Closed</b><div>${esc(c.close_reason)}</div></div>` : ""}
+    <details data-call="${c.id}" ${openCalls.has(c.id) ? "open" : ""}>
+      <summary>Reasoning, risks and evidence (${(c.evidence || []).length} sources)</summary>
+      <h3>Causal chain</h3>${list(c.reasoning, "ol")}
+      <h3>Already priced in?</h3><div>${esc(c.priced_in || "–")}</div>
+      <h3>What would prove it wrong</h3><div>${esc(c.invalidation || "–")}</div>
+      <h3>Risks</h3>${list(c.risks)}
+      <h3>Engine's own critique</h3>${list(crit.issues)}${crit.strongest_counter ? `<div>Strongest counter: ${esc(crit.strongest_counter)}</div>` : ""}
+      <h3>Evidence</h3><ul>${evidence || "<li>–</li>"}</ul>
+      <div class="sub">Model: ${esc(c.model || "–")}</div>
+    </details>
+  </article>`;
+}
 
 function scoreBar(score) {
   const w = Math.min(50, Math.abs(score) / 2);
@@ -193,8 +284,7 @@ function newsList(items) {
   if (!items.length) return '<li class="sub">No headlines yet.</li>';
   return items.map((a) => {
     const s = Math.round(a.score * 100), cls = s > 5 ? "p" : s < -5 ? "n" : "";
-    const title = a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>` : esc(a.title);
-    return `<li><span class="chip ${cls}">${signed(s)}</span><div>${title}<div class="meta">${esc(a.source)} · ${ago(a.published)}</div></div></li>`;
+    return `<li><span class="chip ${cls}">${signed(s)}</span><div>${link(a.url, a.title)}<div class="meta">${esc(a.source)} · ${ago(a.published)}</div></div></li>`;
   }).join("");
 }
 
@@ -202,42 +292,68 @@ function tile(label, value, note, extra = "") {
   return `<div class="card tile"><div class="label">${label}</div><div class="value">${value}</div><div class="note">${note}</div>${extra}</div>`;
 }
 
+function renderCalls(s) {
+  const an = s.analyst, calls = s.calls;
+  $("tabs").innerHTML = TABS.map(([id, label, f]) =>
+    `<button data-tab="${id}" aria-pressed="${tab === id}">${label} (${calls.filter(f).length})</button>`).join("");
+  const shown = calls.filter(TABS.find((t) => t[0] === tab)[2]);
+  const none = !an.enabled ? "The analyst is switched off: set LLM_BASE_URL and LLM_API_KEY to let it read the news and propose calls."
+    : calls.length ? "Nothing in this view."
+    : "No calls yet. Most analyst runs produce none by design; calls appear only when the news supports a strong thesis.";
+  $("calls").innerHTML = shown.length ? shown.map(callCard).join("") : `<div class="empty">${none}</div>`;
+
+  $("stats").innerHTML = s.review_stats.map((r) => `<tr>
+    <td><span class="badge ${esc(r.review_status)}"><i>${REVIEW[r.review_status][0]}</i>${REVIEW[r.review_status][1]}</span></td>
+    <td class="num">${r.calls}</td><td class="num">${pct(r.avg_return_pct, 1)}</td>
+    <td class="num">${r.measured ? `${r.winners} of ${r.measured}` : "–"}</td></tr>`).join("");
+
+  const run = an.last_run;
+  $("run").innerHTML = !run ? (an.enabled ? "No run yet." : "Analyst is off.") :
+    `<div>${ago(run.ts)} · ${run.triaged} articles triaged · ${run.material} material · ${run.candidates} candidates · <b>${run.accepted} new calls</b></div>
+     ${run.error ? `<div class="down">Failed: ${esc(run.error)}</div>` : ""}
+     <details><summary>Run log</summary><pre>${esc((run.log || []).join("\n") || "empty")}</pre></details>
+     <div>Model ${esc(an.model)} · runs every ${an.interval_hours}h</div>`;
+  $("analyse").disabled = !an.enabled || !!s.analysing;
+  $("analyse").textContent = s.analysing ? "Analyst running…" : "Run analyst now";
+}
+
 function render() {
   const s = state;
   $("refresh").disabled = !!s.refreshing;
-  $("refresh").textContent = s.refreshing ? "Refreshing…" : "Refresh now";
+  renderCalls(s);
   if (!s.updated) return;
-  $("updated").textContent = `Updated ${ago(s.updated)} · auto-refresh every ${Math.round(s.refresh_seconds / 60)} min`;
+  $("updated").textContent = `Prices and news updated ${ago(s.updated)}`;
 
-  const m = s.market, total = Math.max(1, m.articles);
+  const m = s.market;
   const mix = `<div class="mix" data-tip="${m.positive} positive · ${m.neutral} neutral · ${m.negative} negative">
     <span style="flex:${m.positive};background:var(--pos)"></span><span style="flex:${m.neutral};background:var(--mid)"></span><span style="flex:${m.negative};background:var(--neg)"></span></div>`;
-  const n = (c) => s.tickers.filter((t) => t.call === c).length;
-  const top = s.trending[0];
+  const live = s.calls.filter((c) => c.status === "open" && c.review_status !== "rejected");
+  const pending = live.filter((c) => c.review_status === "unreviewed").length;
+  const run = s.analyst.last_run;
   $("tiles").innerHTML =
+    tile("Open calls", live.length, pending ? `${pending} awaiting your review` : "all reviewed") +
+    tile("Analyst", !s.analyst.enabled ? "Off" : run ? ago(run.ts) : "Not run yet", !s.analyst.enabled ? "LLM not configured" : run ? `last run · ${run.accepted} new calls` : `runs every ${s.analyst.interval_hours}h`) +
     tile("Market mood (news)", `${esc(m.label)} <span class="sub">${signed(m.score)}</span>`, `${m.articles} headlines in the last 72h`, mix) +
-    tile("VIX (fear gauge)", m.vix == null ? "–" : m.vix.toFixed(1), m.vix == null ? "unavailable" : `${pct(m.vix_change_pct)} today · above 20 = nervous, above 30 = fear`) +
-    tile("Calls on watchlist", `${n("BUY")} buy · ${n("HOLD")} hold · ${n("SELL")} sell`, `${s.tickers.length} tickers tracked`) +
-    tile("Most discussed on Reddit", top ? esc(top.ticker) : "–", top ? `${top.mentions} mentions · ${top.mentions_24h_ago} the day before` : "unavailable");
+    tile("VIX (fear gauge)", m.vix == null ? "–" : m.vix.toFixed(1), m.vix == null ? "unavailable" : `${pct(m.vix_change_pct)} today · above 20 = nervous, above 30 = fear`);
 
   $("rows").innerHTML = s.tickers.length ? s.tickers.map((t) => {
     const r = t.reddit;
     const reddit = r ? `${r.mentions} <span class="sub">(${signed(t.buzz_change_pct)}%)</span>` : '<span class="sub">quiet</span>';
+    const dot = t.call === "BUY" ? "p" : t.call === "SELL" ? "n" : "";
     const row = `<tr class="row" data-t="${esc(t.ticker)}">
       <td><div class="tk">${esc(t.ticker)}</div><div class="nm">${esc(t.name)}</div></td>
-      <td class="num">${t.price == null ? "–" : t.price.toFixed(2)}<div>${pct(t.change_pct)}</div></td>
-      <td>${badge(t.call)}<div class="sub">${ago(t.call_since)}</div></td>
+      <td class="num">${money(t.price)}<div>${pct(t.change_pct)}</div></td>
+      <td><span class="chip ${dot}">${LEAN[t.call]}</span></td>
       <td>${scoreBar(t.score)}</td>
       <td>${esc(t.confidence)}</td>
       <td class="num" data-tip="${t.positive} positive · ${t.neutral} neutral · ${t.negative} negative">${t.articles}</td>
       <td class="num">${reddit}</td>
       <td>${spark(t.trend)}</td>
-      <td class="num">${pct(t.since_call_pct)}</td>
       <td><button class="x" data-rm="${esc(t.ticker)}" aria-label="Remove ${esc(t.ticker)}" data-tip="Remove from watchlist">✕</button></td>
     </tr>`;
-    const detail = open.has(t.ticker) ? `<tr class="detail"><td colspan="10"><ul class="news">${newsList(t.headlines)}</ul></td></tr>` : "";
+    const detail = open.has(t.ticker) ? `<tr class="detail"><td colspan="9"><ul class="news">${newsList(t.headlines)}</ul></td></tr>` : "";
     return row + detail;
-  }).join("") : '<tr><td colspan="10" class="empty">Watchlist is empty — add a ticker above.</td></tr>';
+  }).join("") : '<tr><td colspan="9" class="empty">Watchlist is empty — add a ticker above.</td></tr>';
 
   const max = Math.max(1, ...s.trending.map((r) => r.mentions));
   const watched = new Set(s.watchlist);
@@ -250,9 +366,7 @@ function render() {
       ${watched.has(r.ticker) ? "<span></span>" : `<button class="add" data-add="${esc(r.ticker)}" aria-label="Add ${esc(r.ticker)} to watchlist">+</button>`}</div>`;
   }).join("") || '<div class="empty">Reddit data unavailable.</div>';
 
-  $("marketnews").innerHTML = newsList(m.headlines.slice(0, 14));
-  $("calllog").innerHTML = s.calls.map((c) => `<tr><td>${new Date(c.ts * 1000).toLocaleString()}</td><td class="tk">${esc(c.ticker)}</td>
-    <td>${badge(c.call)}</td><td class="num">${signed(c.score)}</td><td class="num">${c.price == null ? "–" : c.price.toFixed(2)}</td></tr>`).join("");
+  $("marketnews").innerHTML = newsList(m.headlines.slice(0, 12));
   $("errors").innerHTML = s.errors.length ? "Source problems on last refresh: " + s.errors.map(esc).join(" · ") : "";
 }
 
@@ -262,17 +376,31 @@ async function load() {
     render();
   } catch (e) { $("updated").textContent = "Server unreachable"; }
 }
+
+function token() { try { return localStorage.getItem("token") || ""; } catch { return ""; } }
 async function act(method, url) {
-  await fetch(url, { method });
+  let r = await fetch(url, { method, headers: token() ? { Authorization: "Bearer " + token() } : {} });
+  if (r.status === 401) {
+    const t = prompt("API token (needed to change anything):");
+    if (!t) return;
+    try { localStorage.setItem("token", t); } catch {}
+    r = await fetch(url, { method, headers: { Authorization: "Bearer " + t } });
+    if (r.status === 401) { try { localStorage.removeItem("token"); } catch {} alert("Wrong token."); return; }
+  }
   for (const ms of [300, 3000, 8000, 15000]) setTimeout(load, ms);
 }
 
 document.addEventListener("click", (e) => {
-  const rm = e.target.closest("[data-rm]"), add = e.target.closest("[data-add]"), row = e.target.closest("tr.row");
+  const rm = e.target.closest("[data-rm]"), add = e.target.closest("[data-add]"), row = e.target.closest("tr.row"), tb = e.target.closest("[data-tab]");
+  if (tb) { tab = tb.dataset.tab; return render(); }
   if (rm) return act("DELETE", "/api/watchlist/" + encodeURIComponent(rm.dataset.rm));
   if (add) return act("POST", "/api/watchlist/" + encodeURIComponent(add.dataset.add));
   if (row) { const t = row.dataset.t; open.has(t) ? open.delete(t) : open.add(t); render(); }
 });
+document.addEventListener("toggle", (e) => {
+  const id = Number(e.target.dataset?.call);
+  if (id) e.target.open ? openCalls.add(id) : openCalls.delete(id);
+}, true);
 $("addform").addEventListener("submit", (e) => {
   e.preventDefault();
   const v = $("addinput").value.trim().toUpperCase();
@@ -280,6 +408,7 @@ $("addform").addEventListener("submit", (e) => {
   $("addinput").value = "";
 });
 $("refresh").addEventListener("click", () => act("POST", "/api/refresh"));
+$("analyse").addEventListener("click", () => act("POST", "/api/analyse"));
 
 const tip = $("tip");
 document.addEventListener("mousemove", (e) => {

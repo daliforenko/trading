@@ -6,9 +6,11 @@
 - Yahoo chart endpoint: last price (context only, never used in the signal)
 """
 
+import asyncio
 import html
 import re
 import time
+from datetime import datetime
 from email.utils import parsedate_to_datetime
 from urllib.parse import quote
 
@@ -23,14 +25,52 @@ MARKET_FEEDS = {
     "Yahoo Finance": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=%5EGSPC&region=US&lang=en-US",
 }
 
+# What the analyst reads: technology, infrastructure, security, policy and crypto.
+TECH_FEEDS = {
+    "Techmeme": "https://www.techmeme.com/feed.xml",
+    "Ars Technica": "https://feeds.arstechnica.com/arstechnica/index",
+    "The Register": "https://www.theregister.com/headlines.atom",
+    "The Verge": "https://www.theverge.com/rss/index.xml",
+    "TechCrunch": "https://techcrunch.com/feed/",
+    "CNBC Tech": "https://www.cnbc.com/id/19854910/device/rss/rss.html",
+    "The Next Platform": "https://www.nextplatform.com/feed/",
+    "ServeTheHome": "https://www.servethehome.com/feed/",
+    "DataCenterDynamics": "https://www.datacenterdynamics.com/en/rss/",
+    "EE Times": "https://www.eetimes.com/feed/",
+    "SemiAnalysis": "https://www.semianalysis.com/feed",
+    "BleepingComputer": "https://www.bleepingcomputer.com/feed/",
+    "Krebs on Security": "https://krebsonsecurity.com/feed/",
+    "The Hacker News": "https://feeds.feedburner.com/TheHackersNews",
+    "Schneier on Security": "https://www.schneier.com/feed/atom/",
+    "CISA advisories": "https://www.cisa.gov/cybersecurity-advisories/all.xml",
+    "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+    "Federal Reserve": "https://www.federalreserve.gov/feeds/press_all.xml",
+    "SEC": "https://www.sec.gov/news/pressreleases.rss",
+}
+
 _TAG = re.compile(r"<[^>]+>")
+_ATOM = "{http://www.w3.org/2005/Atom}"
 
 
 def _clean(text: str | None) -> str:
     return html.unescape(_TAG.sub(" ", text or "")).strip()
 
 
+def _when(text: str | None) -> int:
+    """RSS dates are RFC 822, Atom dates are ISO 8601."""
+    text = (text or "").strip()
+    try:
+        return int(parsedate_to_datetime(text).timestamp())
+    except (TypeError, ValueError):
+        pass
+    try:
+        return int(datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp())
+    except ValueError:
+        return int(time.time())
+
+
 def _parse_rss(xml: bytes, default_source: str) -> list[dict]:
+    """Parse an RSS 2.0 or Atom feed into article dicts."""
     root = ET.fromstring(xml)
     items = []
     for item in root.iter("item"):
@@ -41,10 +81,6 @@ def _parse_rss(xml: bytes, default_source: str) -> list[dict]:
         # Google News appends " - Publisher" to every title.
         if source and title.endswith(f" - {source}"):
             title = title[: -len(source) - 3]
-        try:
-            published = int(parsedate_to_datetime(item.findtext("pubDate")).timestamp())
-        except (TypeError, ValueError):
-            published = int(time.time())
         link = (item.findtext("link") or "").strip()
         items.append(
             {
@@ -52,7 +88,22 @@ def _parse_rss(xml: bytes, default_source: str) -> list[dict]:
                 "summary": _clean(item.findtext("description"))[:400],
                 "url": link if link.startswith(("http://", "https://")) else "",
                 "source": source,
-                "published": published,
+                "published": _when(item.findtext("pubDate")),
+            }
+        )
+    for entry in root.iter(f"{_ATOM}entry"):
+        title = _clean(entry.findtext(f"{_ATOM}title"))
+        if not title:
+            continue
+        links = entry.findall(f"{_ATOM}link")
+        link = next((l.get("href", "") for l in links if l.get("rel", "alternate") == "alternate"), "")
+        items.append(
+            {
+                "title": title,
+                "summary": _clean(entry.findtext(f"{_ATOM}summary") or entry.findtext(f"{_ATOM}content"))[:400],
+                "url": link if link.startswith(("http://", "https://")) else "",
+                "source": default_source,
+                "published": _when(entry.findtext(f"{_ATOM}published") or entry.findtext(f"{_ATOM}updated")),
             }
         )
     return items
@@ -94,6 +145,39 @@ async def market_news(client: httpx.AsyncClient) -> list[dict]:
     if not out:
         raise RuntimeError("; ".join(failures))
     return out
+
+
+async def _hacker_news(client: httpx.AsyncClient) -> list[dict]:
+    r = await client.get("https://hn.algolia.com/api/v1/search", params={"tags": "front_page", "hitsPerPage": 40})
+    r.raise_for_status()
+    return [
+        {
+            "title": h["title"],
+            "summary": "",
+            "url": h.get("url") or f"https://news.ycombinator.com/item?id={h['objectID']}",
+            "source": "Hacker News",
+            "published": int(h.get("created_at_i") or time.time()),
+        }
+        for h in r.json().get("hits", [])
+        if h.get("title")
+    ]
+
+
+async def tech_news(client: httpx.AsyncClient, max_age_days: int = 7, per_feed: int = 40) -> tuple[list[dict], list[str]]:
+    """All tech feeds, newest `per_feed` items each. Returns (articles, names of feeds that failed)."""
+    names = [*TECH_FEEDS, "Hacker News"]
+    results = await asyncio.gather(
+        *[_rss(client, url, name) for name, url in TECH_FEEDS.items()], _hacker_news(client), return_exceptions=True
+    )
+    cutoff = time.time() - max_age_days * 86400
+    out, failed = [], []
+    for name, res in zip(names, results):
+        if isinstance(res, Exception):
+            failed.append(name)
+            continue
+        fresh = sorted((a for a in res if a["published"] >= cutoff), key=lambda a: -a["published"])
+        out += fresh[:per_feed]
+    return out, failed
 
 
 async def reddit_trending(client: httpx.AsyncClient, pages: int = 2) -> dict[str, dict]:
