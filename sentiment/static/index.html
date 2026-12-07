@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentiment Dashboard</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --hover: rgba(11,11,11,0.04);
+    --pos: #2a78d6; --neg: #e34948; --mid: #f0efec; --seq: #2a78d6;
+    --good: #0ca30c; --critical: #d03b3b; --up-text: #006300; --down-text: #b02a2a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --hover: rgba(255,255,255,0.05);
+      --pos: #3987e5; --neg: #e66767; --mid: #383835; --seq: #3987e5;
+      --up-text: #0ca30c; --down-text: #e66767;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 14px; margin: 0 0 12px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12px; font-weight: 400; }
+  .spacer { flex: 1; }
+  button, input { font: inherit; color: inherit; }
+  button { background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    padding: 5px 10px; cursor: pointer; }
+  button:hover { background: var(--hover); }
+  button:disabled { opacity: .5; cursor: default; }
+  input { background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    padding: 5px 8px; width: 110px; text-transform: uppercase; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .tile .label { color: var(--ink-2); font-size: 12px; }
+  .tile .value { font-size: 28px; font-weight: 600; line-height: 1.2; margin: 2px 0; }
+  .tile .note { color: var(--muted); font-size: 12px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted);
+    padding: 0 10px 8px; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+  td { padding: 10px; border-bottom: 1px solid var(--grid); vertical-align: middle; white-space: nowrap; }
+  tr.row { cursor: pointer; }
+  tr.row:hover { background: var(--hover); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tk { font-weight: 600; }
+  .nm { color: var(--muted); font-size: 12px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+  .up { color: var(--up-text); } .down { color: var(--down-text); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border);
+    border-radius: 999px; padding: 2px 10px 2px 8px; font-weight: 600; font-size: 12px; }
+  .badge i { font-style: normal; font-size: 10px; }
+  .badge.BUY i { color: var(--good); } .badge.SELL i { color: var(--critical); } .badge.HOLD i { color: var(--muted); }
+  .badge.BUY { border-color: var(--good); } .badge.SELL { border-color: var(--critical); }
+  /* diverging score bar: gray track, hairline zero, fill from centre */
+  .sbar { display: flex; align-items: center; gap: 8px; }
+  .sbar .track { position: relative; width: 120px; height: 8px; background: var(--mid); border-radius: 4px; }
+  .sbar .zero { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--axis); }
+  .sbar .fill { position: absolute; top: 0; bottom: 0; }
+  .sbar .fill.p { left: 50%; background: var(--pos); border-radius: 0 4px 4px 0; }
+  .sbar .fill.n { right: 50%; background: var(--neg); border-radius: 4px 0 0 4px; }
+  .sbar .v { width: 34px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .mix { display: flex; height: 8px; width: 100%; gap: 2px; margin-top: 8px; }
+  .mix span { border-radius: 2px; min-width: 2px; }
+  .detail td { white-space: normal; background: var(--hover); padding: 12px 16px; }
+  .news { list-style: none; margin: 0; padding: 0; }
+  .news li { display: grid; grid-template-columns: 40px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--grid); }
+  .news li:last-child { border-bottom: 0; }
+  .news a { color: var(--ink); text-decoration: none; }
+  .news a:hover { text-decoration: underline; }
+  .news .meta { color: var(--muted); font-size: 12px; }
+  .chip { font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; text-align: right; white-space: nowrap; }
+  .chip::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    margin-right: 5px; background: var(--axis); }
+  .chip.p::before { background: var(--pos); } .chip.n::before { background: var(--neg); }
+  .trend-row { display: grid; grid-template-columns: 58px 1fr 92px 28px; gap: 10px; align-items: center; padding: 4px 0; }
+  .trend-row .bar { height: 12px; background: var(--seq); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .x { border: 0; background: none; color: var(--muted); padding: 2px 6px; }
+  .add { border: 0; background: none; color: var(--muted); padding: 0 4px; font-size: 16px; line-height: 1; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--ink-2); font-size: 12px; margin-bottom: 10px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+    margin-right: 5px; vertical-align: -1px; background: var(--c); }
+  .errors { color: var(--ink-2); font-size: 12px; margin-top: 12px; }
+  #tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--page); font-size: 12px;
+    padding: 4px 8px; border-radius: 6px; display: none; z-index: 10; white-space: nowrap; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 20px; max-width: 80ch; }
+  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Sentiment Dashboard</h1>
+    <span class="sub" id="updated">Loading…</span>
+    <span class="spacer"></span>
+    <form id="addform"><input id="addinput" placeholder="Add ticker" maxlength="7" aria-label="Add ticker"> <button>Add</button></form>
+    <button id="refresh">Refresh now</button>
+  </header>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="card">
+    <h2>Watchlist calls</h2>
+    <div class="legend">
+      <span style="--c: var(--pos)">Positive sentiment</span>
+      <span style="--c: var(--neg)">Negative sentiment</span>
+      <span style="--c: var(--mid)">Neutral / no data</span>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr>
+        <th>Ticker</th><th class="num">Price</th><th>Call</th><th>Sentiment score</th>
+        <th>Confidence</th><th class="num">Headlines 72h</th><th class="num">Reddit 24h</th>
+        <th>7-day news sentiment</th><th class="num">Since call</th><th></th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="10" class="empty">Fetching sources — first load takes a few seconds…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <div class="cols">
+    <section class="card">
+      <h2>Trending on Reddit <span class="sub">mentions, last 24h · WSB, r/stocks, r/investing…</span></h2>
+      <div id="trending"></div>
+    </section>
+    <section class="card">
+      <h2>Market headlines <span class="sub">scored −100…+100</span></h2>
+      <ul class="news" id="marketnews"></ul>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:12px">
+    <h2>Call log <span class="sub">recorded each time a call changes</span></h2>
+    <div class="scroll"><table>
+      <thead><tr><th>When</th><th>Ticker</th><th>Call</th><th class="num">Score</th><th class="num">Price at call</th></tr></thead>
+      <tbody id="calllog"></tbody>
+    </table></div>
+  </section>
+
+  <div class="errors" id="errors"></div>
+  <footer>
+    Calls come only from headline sentiment and Reddit mention volume — no price, fundamentals or technicals.
+    Scoring is lexicon-based and can misread headlines. This is a research aid, not financial advice.
+  </footer>
+</main>
+<div id="tip"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const signed = (n, d = 0) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toFixed(d);
+const ICON = { BUY: "▲", SELL: "▼", HOLD: "●" };
+const open = new Set();
+let state = null;
+
+function ago(ts) {
+  const s = Date.now() / 1000 - ts;
+  if (s < 90) return "just now";
+  if (s < 3600) return Math.round(s / 60) + "m ago";
+  if (s < 86400) return Math.round(s / 3600) + "h ago";
+  return Math.round(s / 86400) + "d ago";
+}
+const pct = (v) => v == null ? '<span class="sub">–</span>' : `<span class="${v >= 0 ? "up" : "down"}">${signed(v, 2)}%</span>`;
+const badge = (c) => `<span class="badge ${esc(c)}"><i>${ICON[c] || ""}</i>${esc(c)}</span>`;
+
+function scoreBar(score) {
+  const w = Math.min(50, Math.abs(score) / 2);
+  return `<div class="sbar"><div class="track"><div class="fill ${score >= 0 ? "p" : "n"}" style="width:${w}%"></div><div class="zero"></div></div><span class="v">${signed(score)}</span></div>`;
+}
+
+function spark(trend) {
+  const W = 112, H = 28, bw = 12, gap = 4, mid = H / 2;
+  const bars = trend.map((d, i) => {
+    const x = i * (bw + gap), label = d.days_ago === 0 ? "Today" : d.days_ago + "d ago";
+    const tip = d.score == null ? `${label}: no headlines` : `${label}: ${signed(d.score)} (${d.n} headlines)`;
+    let mark = `<rect x="${x + 4}" y="${mid - 1}" width="4" height="2" fill="var(--axis)"/>`;
+    if (d.score != null && d.score !== 0) {
+      const h = Math.max(2, Math.abs(d.score) / 100 * (mid - 1));
+      mark = `<rect x="${x}" y="${d.score > 0 ? mid - h : mid}" width="${bw}" height="${h}" rx="2" fill="var(--${d.score > 0 ? "pos" : "neg"})"/>`;
+    }
+    return `<g data-tip="${esc(tip)}"><rect x="${x - gap / 2}" y="0" width="${bw + gap}" height="${H}" fill="transparent"/>${mark}</g>`;
+  }).join("");
+  return `<svg width="${W}" height="${H}" role="img" aria-label="7-day sentiment trend"><line x1="0" x2="${W - gap}" y1="${mid}" y2="${mid}" stroke="var(--grid)"/>${bars}</svg>`;
+}
+
+function newsList(items) {
+  if (!items.length) return '<li class="sub">No headlines yet.</li>';
+  return items.map((a) => {
+    const s = Math.round(a.score * 100), cls = s > 5 ? "p" : s < -5 ? "n" : "";
+    const title = a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>` : esc(a.title);
+    return `<li><span class="chip ${cls}">${signed(s)}</span><div>${title}<div class="meta">${esc(a.source)} · ${ago(a.published)}</div></div></li>`;
+  }).join("");
+}
+
+function tile(label, value, note, extra = "") {
+  return `<div class="card tile"><div class="label">${label}</div><div class="value">${value}</div><div class="note">${note}</div>${extra}</div>`;
+}
+
+function render() {
+  const s = state;
+  $("refresh").disabled = !!s.refreshing;
+  $("refresh").textContent = s.refreshing ? "Refreshing…" : "Refresh now";
+  if (!s.updated) return;
+  $("updated").textContent = `Updated ${ago(s.updated)} · auto-refresh every ${Math.round(s.refresh_seconds / 60)} min`;
+
+  const m = s.market, total = Math.max(1, m.articles);
+  const mix = `<div class="mix" data-tip="${m.positive} positive · ${m.neutral} neutral · ${m.negative} negative">
+    <span style="flex:${m.positive};background:var(--pos)"></span><span style="flex:${m.neutral};background:var(--mid)"></span><span style="flex:${m.negative};background:var(--neg)"></span></div>`;
+  const n = (c) => s.tickers.filter((t) => t.call === c).length;
+  const top = s.trending[0];
+  $("tiles").innerHTML =
+    tile("Market mood (news)", `${esc(m.label)} <span class="sub">${signed(m.score)}</span>`, `${m.articles} headlines in the last 72h`, mix) +
+    tile("VIX (fear gauge)", m.vix == null ? "–" : m.vix.toFixed(1), m.vix == null ? "unavailable" : `${pct(m.vix_change_pct)} today · above 20 = nervous, above 30 = fear`) +
+    tile("Calls on watchlist", `${n("BUY")} buy · ${n("HOLD")} hold · ${n("SELL")} sell`, `${s.tickers.length} tickers tracked`) +
+    tile("Most discussed on Reddit", top ? esc(top.ticker) : "–", top ? `${top.mentions} mentions · ${top.mentions_24h_ago} the day before` : "unavailable");
+
+  $("rows").innerHTML = s.tickers.length ? s.tickers.map((t) => {
+    const r = t.reddit;
+    const reddit = r ? `${r.mentions} <span class="sub">(${signed(t.buzz_change_pct)}%)</span>` : '<span class="sub">quiet</span>';
+    const row = `<tr class="row" data-t="${esc(t.ticker)}">
+      <td><div class="tk">${esc(t.ticker)}</div><div class="nm">${esc(t.name)}</div></td>
+      <td class="num">${t.price == null ? "–" : t.price.toFixed(2)}<div>${pct(t.change_pct)}</div></td>
+      <td>${badge(t.call)}<div class="sub">${ago(t.call_since)}</div></td>
+      <td>${scoreBar(t.score)}</td>
+      <td>${esc(t.confidence)}</td>
+      <td class="num" data-tip="${t.positive} positive · ${t.neutral} neutral · ${t.negative} negative">${t.articles}</td>
+      <td class="num">${reddit}</td>
+      <td>${spark(t.trend)}</td>
+      <td class="num">${pct(t.since_call_pct)}</td>
+      <td><button class="x" data-rm="${esc(t.ticker)}" aria-label="Remove ${esc(t.ticker)}" data-tip="Remove from watchlist">✕</button></td>
+    </tr>`;
+    const detail = open.has(t.ticker) ? `<tr class="detail"><td colspan="10"><ul class="news">${newsList(t.headlines)}</ul></td></tr>` : "";
+    return row + detail;
+  }).join("") : '<tr><td colspan="10" class="empty">Watchlist is empty — add a ticker above.</td></tr>';
+
+  const max = Math.max(1, ...s.trending.map((r) => r.mentions));
+  const watched = new Set(s.watchlist);
+  $("trending").innerHTML = s.trending.map((r) => {
+    const d = r.mentions - r.mentions_24h_ago;
+    const tip = `${r.name || r.ticker}: ${r.mentions} mentions, ${r.upvotes} upvotes (${signed(d)} vs previous day)`;
+    return `<div class="trend-row" data-tip="${esc(tip)}"><span class="tk">${esc(r.ticker)}</span>
+      <div><div class="bar" style="width:${(r.mentions / max) * 100}%"></div></div>
+      <span class="num">${r.mentions} <span class="sub">${signed(d)}</span></span>
+      ${watched.has(r.ticker) ? "<span></span>" : `<button class="add" data-add="${esc(r.ticker)}" aria-label="Add ${esc(r.ticker)} to watchlist">+</button>`}</div>`;
+  }).join("") || '<div class="empty">Reddit data unavailable.</div>';
+
+  $("marketnews").innerHTML = newsList(m.headlines.slice(0, 14));
+  $("calllog").innerHTML = s.calls.map((c) => `<tr><td>${new Date(c.ts * 1000).toLocaleString()}</td><td class="tk">${esc(c.ticker)}</td>
+    <td>${badge(c.call)}</td><td class="num">${signed(c.score)}</td><td class="num">${c.price == null ? "–" : c.price.toFixed(2)}</td></tr>`).join("");
+  $("errors").innerHTML = s.errors.length ? "Source problems on last refresh: " + s.errors.map(esc).join(" · ") : "";
+}
+
+async function load() {
+  try {
+    state = await (await fetch("/api/state")).json();
+    render();
+  } catch (e) { $("updated").textContent = "Server unreachable"; }
+}
+async function act(method, url) {
+  await fetch(url, { method });
+  for (const ms of [300, 3000, 8000, 15000]) setTimeout(load, ms);
+}
+
+document.addEventListener("click", (e) => {
+  const rm = e.target.closest("[data-rm]"), add = e.target.closest("[data-add]"), row = e.target.closest("tr.row");
+  if (rm) return act("DELETE", "/api/watchlist/" + encodeURIComponent(rm.dataset.rm));
+  if (add) return act("POST", "/api/watchlist/" + encodeURIComponent(add.dataset.add));
+  if (row) { const t = row.dataset.t; open.has(t) ? open.delete(t) : open.add(t); render(); }
+});
+$("addform").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $("addinput").value.trim().toUpperCase();
+  if (v) act("POST", "/api/watchlist/" + encodeURIComponent(v));
+  $("addinput").value = "";
+});
+$("refresh").addEventListener("click", () => act("POST", "/api/refresh"));
+
+const tip = $("tip");
+document.addEventListener("mousemove", (e) => {
+  const el = e.target.closest?.("[data-tip]");
+  if (!el) { tip.style.display = "none"; return; }
+  tip.textContent = el.dataset.tip;
+  tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px";
+  tip.style.top = e.clientY + 14 + "px";
+});
+
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>
