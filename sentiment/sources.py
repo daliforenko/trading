@@ -8,13 +8,16 @@
 
 import asyncio
 import html
+import ipaddress
+import socket
 import re
 import time
 from datetime import datetime
 from email.utils import parsedate_to_datetime
-from urllib.parse import quote
+from urllib.parse import quote, urljoin, urlsplit
 
 import httpx
+import trafilatura
 from defusedxml import ElementTree as ET
 
 USER_AGENT = "sentiment-dashboard/0.1 (personal research tool)"
@@ -216,3 +219,53 @@ async def quote_price(client: httpx.AsyncClient, ticker: str) -> dict:
         "name": meta.get("shortName") or meta.get("longName") or "",
         "currency": meta.get("currency") or "",
     }
+
+
+# Link pages rather than articles: their feed summary is already the content.
+_NO_BODY = ("techmeme.com", "news.ycombinator.com", "news.google.com")
+_MAX_PAGE = 3_000_000
+
+
+async def _is_public(url: str) -> bool:
+    """True if the URL is http(s) and its host resolves only to public addresses.
+
+    Feed links are untrusted (Hacker News links are user-submitted) and this service runs inside
+    a private network, so a link must not be able to make it read an internal address.
+    """
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return False
+    try:
+        infos = await asyncio.get_running_loop().getaddrinfo(parts.hostname, None)
+    except OSError:
+        return False
+    return bool(infos) and all(ipaddress.ip_address(i[4][0]).is_global for i in infos)
+
+
+def _extract(page: str, title: str) -> str:
+    """Main text of a page. Falls back to the whole page's text when the extractor picked the wrong
+    block (a related-links box instead of the story), judged by how few headline words it contains."""
+    text = trafilatura.extract(page, include_comments=False) or ""
+    words = {w for w in re.findall(r"[a-z0-9\-]{5,}", title.lower())}
+    if words and sum(w in text.lower() for w in words) < len(words) / 2:
+        text = trafilatura.html2txt(page) or text
+    return text
+
+
+async def article_text(client: httpx.AsyncClient, url: str, title: str = "", max_chars: int = 12000) -> str:
+    """Main text of an article page, or "" when it can't be had (blocked, paywalled, not HTML)."""
+    if any(urlsplit(url).hostname and urlsplit(url).hostname.endswith(d) for d in _NO_BODY):
+        return ""
+    for _ in range(5):  # follow redirects by hand so every hop is checked
+        if not await _is_public(url):
+            return ""
+        r = await client.get(url, follow_redirects=False)
+        if r.is_redirect and r.headers.get("location"):
+            url = urljoin(url, r.headers["location"])
+            continue
+        break
+    else:
+        return ""
+    if r.status_code != 200 or "html" not in r.headers.get("content-type", "") or len(r.content) > _MAX_PAGE:
+        return ""
+    return (await asyncio.to_thread(_extract, r.text, title))[:max_chars]

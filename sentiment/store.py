@@ -64,6 +64,14 @@ def db() -> sqlite3.Connection:
             );
             """
         )
+        # Columns added after the first release; existing databases get them here.
+        have = {r["name"] for r in _db.execute("PRAGMA table_info(articles)")}
+        for column, ddl in (
+            ("body_tried", "INTEGER NOT NULL DEFAULT 0"),  # full text was fetched, or the attempt failed
+            ("digest", "TEXT"),  # LLM condensation of the full text, used in place of the feed summary
+        ):
+            if column not in have:
+                _db.execute(f"ALTER TABLE articles ADD COLUMN {column} {ddl}")
         if not _db.execute("SELECT 1 FROM watchlist LIMIT 1").fetchone():
             now = int(time.time())
             _db.executemany(
@@ -155,6 +163,21 @@ def material_articles(since: int, min_materiality: int, limit: int) -> list[dict
         (TECH, MARKET, min_materiality, since, limit),
     )
     return [dict(r) for r in rows]
+
+
+def unread(since: int, min_materiality: int, limit: int) -> list[dict]:
+    """Material articles whose full text has not been attempted yet, most important first."""
+    rows = db().execute(
+        "SELECT * FROM articles WHERE ticker IN (?, ?) AND materiality >= ? AND published >= ? AND body_tried = 0"
+        " AND url != '' ORDER BY materiality DESC, published DESC LIMIT ?",
+        (TECH, MARKET, min_materiality, since, limit),
+    )
+    return [dict(r) for r in rows]
+
+
+def set_digest(n: int, digest: str | None) -> None:
+    db().execute("UPDATE articles SET body_tried = 1, digest = ? WHERE n = ?", (digest or None, n))
+    db().commit()
 
 
 def articles_by_n(ns: list[int]) -> list[dict]:

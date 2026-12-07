@@ -7,15 +7,18 @@ have validated yourself are kept apart from ones you have not.
 
 ## How a call is made
 
-Once a day (`ANALYST_INTERVAL_HOURS`) the analyst in `sentiment/analyst.py` runs three LLM stages:
+Once a day (`ANALYST_INTERVAL_HOURS`) the analyst in `sentiment/analyst.py` runs these LLM stages:
 
 1. **Triage**: every new article is graded 0-3 for materiality and tagged fact / rumor / analysis / opinion.
+   Material articles (grade 2-3) are then **read in full** and condensed to a digest of their facts;
+   pages that are blocked or paywalled stay on their feed summary.
 2. **Synthesis**: the material articles of the last 10 days are read together with the open calls.
    The model groups them into developments and proposes calls: instrument, direction, horizon,
    conviction, causal chain, what is priced in, risks, what would prove it wrong, and the articles it relies on.
 3. **Critique**: a second pass strikes the weak arguments, restates what survives, names a specific
    fatal flaw or none, and says how much is priced in. Code turns those answers into accept or reject.
-   A call the critic doubts but cannot fault is kept at the critic's lower conviction.
+   A call the critic doubts but cannot fault is kept at the critic's lower conviction, and the critic
+   sets the horizon rather than rejecting a thesis for being slow.
 
 Code enforces the limits: horizon of at least 7 days, proposer conviction of at least 3, at most
 2 new calls per run and 8 open, one open call per instrument, and a symbol that has a live price.
@@ -83,6 +86,8 @@ The engine never closes a reviewed call; it only notes that it would.
 
 ## Limits
 
-- The analyst sees headlines and feed summaries, not full articles. Review is where the full text gets read.
+- The analyst reads the full text of material articles where the site allows it (about three in four);
+  the rest are judged on headline and feed summary. Article links are fetched only if they resolve to
+  public addresses.
 - Returns are hypothetical, measured from the price when the call was recorded.
 - Not financial advice.

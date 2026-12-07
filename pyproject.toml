@@ -9,6 +9,7 @@ dependencies = [
     "httpx>=0.27",
     "vaderSentiment>=3.3.2",
     "defusedxml>=0.7.1",
+    "trafilatura>=2.4.0",
 ]
 
 [tool.uv]

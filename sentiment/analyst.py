@@ -3,6 +3,7 @@
 Three LLM stages per run:
 
 1. Triage     every new article gets a materiality grade (0-3) and a kind (fact / rumor / ...).
+   Reading    material articles are fetched in full and condensed to a digest of their facts.
 2. Synthesis  the material articles of the last days are read together, connected into
               developments, and turned into candidate calls with an explicit causal chain.
               Open calls are shown too, so the model updates them instead of repeating them.
@@ -39,6 +40,8 @@ MIN_HORIZON, MAX_HORIZON = 7, 120
 LOOKBACK_DAYS = 10
 TRIAGE_BATCH = 30
 TRIAGE_PARALLEL = 3
+READ_PER_RUN = 80  # material articles read in full per run; the rest wait for the next one
+MIN_BODY_CHARS = 600  # shorter extractions are teasers or paywall stubs
 THINKING_TOKENS = 16384  # reasoning + answer budget for synthesis and critique
 SYNTHESIS_ARTICLES = 90
 INSTRUMENT_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-=^]{0,11}$")
@@ -68,6 +71,17 @@ Also classify the kind: fact (confirmed event), rumor (unconfirmed report), anal
 
 {_GROUND_RULES}
 Schema: {{"items": [{{"id": <number>, "materiality": 0-3, "kind": "...", "why": "<at most 15 words>"}}]}}"""
+
+DIGEST_SYSTEM = f"""You condense one news article for an investor's analyst. {PROFILE}
+
+Write at most 120 words of plain facts from the article text: who did what, the numbers and dates,
+what is confirmed on the record versus claimed by unnamed sources, and any detail about scale,
+timing or who is affected that the headline leaves out. No opinion, no advice.
+Set is_article to false, with an empty digest, when the text is not the article behind the headline:
+a paywall or cookie notice, an error page, a site index, or a different story.
+
+{_GROUND_RULES}
+Schema: {{"is_article": true | false, "digest": "..."}}"""
 
 SYNTHESIS_SYSTEM = f"""You are a thematic analyst. {PROFILE}
 
@@ -127,8 +141,13 @@ Work in this order:
        "contradicted"         a cited item says the opposite of what the core thesis needs
        "rumor_only"           no cited item is an on-record fact that supports the core thesis
        "instrument_mismatch"  the instrument would not move the stated way even if the thesis is right
-       "horizon_mismatch"     the mechanism cannot play out within the horizon
+       "chasing"              the thesis is only that a move which already happened will continue: the
+                              news is public, the asset has reacted in this direction, and nothing in
+                              the cited items is still unrecognised by the market
        "none"                 none of the above
+   - horizon_days: the horizon you would give the core thesis. Markets reprice on expectation, long
+     before an effect completes, so a slow mechanism is a reason for a longer horizon or lower
+     conviction, never a fatal flaw.
    - priced_in: "no", "partly" or "fully". "fully" only when the asset has already repriced sharply
      on exactly this news and the view is consensus.
    - conviction in the core thesis: 1 speculative, 3 sound chain and more likely right than wrong with
@@ -137,8 +156,9 @@ Work in this order:
 
 {_GROUND_RULES}
 Schema: {{"weak_legs": ["..."], "core_thesis": "<2-3 sentences>",
-         "fatal": "none" | "contradicted" | "rumor_only" | "instrument_mismatch" | "horizon_mismatch",
-         "priced_in": "no" | "partly" | "fully", "strongest_counter": "...", "conviction": 1-5}}"""
+         "fatal": "none" | "contradicted" | "rumor_only" | "instrument_mismatch" | "chasing",
+         "horizon_days": <number>, "priced_in": "no" | "partly" | "fully", "strongest_counter": "...",
+         "conviction": 1-5}}"""
 
 
 def _day(ts: int) -> str:
@@ -153,7 +173,9 @@ def _num(value) -> int | None:
 
 def _line(a: dict, summary_chars: int = 220) -> str:
     kind = f" | {a['kind']}" if a.get("kind") else ""
-    summary = f" -- {a['summary'][:summary_chars]}" if a.get("summary") else ""
+    # A digest of the full text, when the article could be read, replaces the feed summary.
+    detail = a.get("digest") or (a.get("summary") or "")[:summary_chars]
+    summary = f" -- {detail}" if detail else ""
     return f"[{a['n']}] {_day(a['published'])} | {a['source']}{kind} | {a['title']}{summary}"
 
 
@@ -199,6 +221,35 @@ async def _triage(since: int, log: list[str]) -> int:
 
     batches = [pending[i : i + TRIAGE_BATCH] for i in range(0, len(pending), TRIAGE_BATCH)]
     return sum(await asyncio.gather(*[one(b) for b in batches]))
+
+
+async def _read(since: int, log: list[str]) -> None:
+    """Fetch the full text of material articles and store an LLM digest of each.
+
+    Pages that are blocked, paywalled or too short leave the article on its feed summary.
+    """
+    pending = store.unread(since, 2, READ_PER_RUN)
+    if not pending:
+        return
+    gate = asyncio.Semaphore(TRIAGE_PARALLEL)
+    async with httpx.AsyncClient(timeout=20, headers={"User-Agent": sources.USER_AGENT}) as client:
+
+        async def one(a: dict) -> bool:
+            async with gate:
+                digest = ""
+                try:
+                    body = await sources.article_text(client, a["url"], a["title"])
+                    if len(body) >= MIN_BODY_CHARS:
+                        out = await llm.chat_json(DIGEST_SYSTEM, f"Headline: {a['title']}\n\nArticle text:\n{body}", max_tokens=1024)
+                        if out.get("is_article") is True:
+                            digest = str(out.get("digest") or "")[:1200]
+                except Exception:
+                    pass  # counted as unreadable below
+                store.set_digest(a["n"], digest)
+                return bool(digest)
+
+        read = sum(await asyncio.gather(*[one(a) for a in pending]))
+    log.append(f"read {read} of {len(pending)} material articles in full; the rest stay on their feed summary")
 
 
 def _clean_candidate(c: dict, known: dict[int, dict]) -> dict | str:
@@ -258,6 +309,8 @@ async def _critique(c: dict) -> dict:
         "verdict": "reject" if reason else "accept",
         "reject_reason": reason,
         "conviction": conviction,
+        # The critic may stretch or shorten the horizon; the limits still apply.
+        "horizon_days": max(MIN_HORIZON, min(MAX_HORIZON, _num(out.get("horizon_days")) or c["horizon_days"])),
         "core_thesis": str(out.get("core_thesis") or "")[:1000],
         "priced_in": priced_in,
         "issues": [str(x)[:300] for x in out.get("weak_legs") or []][:8],
@@ -345,7 +398,11 @@ async def screen(proposals: list, known: dict[int, dict], taken: set[str], slots
                 log.append(f"dropped {tag}: no price found, not a tradable symbol")
                 continue
         taken.add(c["instrument"])
-        accepted.append({**c, "conviction": conviction, "critique": critique, "entry_price": price})
+        if critique["horizon_days"] != c["horizon_days"]:
+            log.append(f"{tag}: critic changed the horizon from {c['horizon_days']}d to {critique['horizon_days']}d")
+        accepted.append(
+            {**c, "conviction": conviction, "horizon_days": critique["horizon_days"], "critique": critique, "entry_price": price}
+        )
     return accepted
 
 
@@ -361,6 +418,7 @@ async def run() -> dict:
         since = now - LOOKBACK_DAYS * 86400
         await _ingest(log)
         triaged = await _triage(since, log)
+        await _read(since, log)
 
         articles = store.material_articles(since, 2, SYNTHESIS_ARTICLES)
         material = len(articles)

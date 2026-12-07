@@ -1,0 +1,373 @@
+{
+  "model": "qwen4-35b-a3b",
+  "passed": 15,
+  "total": 18,
+  "results": [
+    {
+      "case": "dram-fab-fire",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "long MU",
+          "conviction": 3,
+          "horizon_days": 90,
+          "title": "Samsung's refusal to add bits turns a two-month SK Hynix outage into a multi-quarter Micron re-rate",
+          "critic_conviction": 3,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "long MU (conviction 4)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "4/5",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": []
+    },
+    {
+      "case": "dram-fab-fire",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "long MU",
+          "conviction": 3,
+          "horizon_days": 75,
+          "title": "DRAM supply shock with no industry response \u2014 long Micron into the Q2 contract reset",
+          "critic_conviction": 3,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "long MU (conviction 4)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "4/5",
+      "noise_kept": 1,
+      "no_call_reason": "",
+      "log": []
+    },
+    {
+      "case": "firewall-emergency-directive",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "short FTNT",
+          "conviction": 2,
+          "horizon_days": 60,
+          "title": "The no-reconnect clause, not the CVE, is what breaks Fortinet's renewal assumption",
+          "critic_conviction": 2,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "short FTNT (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "5/6",
+      "noise_kept": 0,
+      "no_call_reason": "One call proposed. The obvious mirror trade - long PANW on named displacement - was rejected: two Fortune 100 accounts and one state are immaterial to Palo Alto's revenue over a 75-day horizon, the beneficiary trade is the consensus expression everyone reading these five items is already running, and the causal chain from a procurement notice to reported numbers is measured in years, not weeks. The FTNT short is the expression where the event-to-asset chain is tightest, because the impairment is",
+      "log": [
+        "short FTNT: critic changed the horizon from 75d to 60d"
+      ]
+    },
+    {
+      "case": "firewall-emergency-directive",
+      "expect": "call",
+      "passed": false,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [
+        "long PANW (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "5/6",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": [
+        "rejected by critic long PANW: fatal flaw: instrument mismatch (critic conviction 2; 'The insurance surcharge keeps the penalty on Fortinet alive after the patch ships' is contradicted by [5], which conditions the surcharge on *unpatched* perime)"
+      ]
+    },
+    {
+      "case": "grid-connection-moratorium",
+      "expect": "call",
+      "passed": false,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "6/7",
+      "noise_kept": 0,
+      "no_call_reason": "The closest candidate was a long on owners of already-energised capacity (DLR/EQIX) on the logic that items 1, 5 and 6 jointly make powered-space scarcity rents administratively permanent while raising the barrier to entry against every competitor without a signed service agreement. It fails on two counts. First, the chain does not terminate cleanly in a liquid instrument: the same pause that lifts in-place rents impairs the development pipelines of exactly those REITs \u2014 Northern Virginia is Dig",
+      "log": []
+    },
+    {
+      "case": "grid-connection-moratorium",
+      "expect": "call",
+      "passed": false,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "6/7",
+      "noise_kept": 0,
+      "no_call_reason": "Closest candidate: long the incumbents who already own energised capacity or the equipment for on-site generation (merchant generators with PJM fleets, or turbine/grid-equipment names), on the logic that the Dominion/AEP/Georgia pause converts interconnection rights into a scarce, regulator-allocated asset. It does not clear the bar. (1) It is the single most consensus trade of the last three years \u2014 'AI needs power' is the most widely read thesis in the market, and the specific evidence here (P",
+      "log": []
+    },
+    {
+      "case": "hyperscaler-capex-cut",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "short NVDA",
+          "conviction": 2,
+          "horizon_days": 105,
+          "title": "Short NVDA into the H2 2027 order-book revision the market is still deferring",
+          "critic_conviction": 2,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "short NVDA (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "4/5",
+      "noise_kept": 1,
+      "no_call_reason": "",
+      "log": [
+        "short NVDA: critic changed the horizon from 90d to 105d"
+      ]
+    },
+    {
+      "case": "hyperscaler-capex-cut",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "short VRT",
+          "conviction": 3,
+          "horizon_days": 90,
+          "title": "Vertiv: the fit-out pipeline is being cancelled, not deferred",
+          "critic_conviction": 3,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "short VRT (conviction 3)",
+        "short NVDA (conviction 2)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "4/5",
+      "noise_kept": 1,
+      "no_call_reason": "",
+      "log": [
+        "short VRT: critic changed the horizon from 75d to 90d",
+        "dropped short NVDA: conviction 2 below 3"
+      ]
+    },
+    {
+      "case": "pqc-advisory-before-the-move",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "short BTC-USD",
+          "conviction": 2,
+          "horizon_days": 120,
+          "title": "Bitcoin is the only major asset in this news flow with no migration path before the NSA's new deadline",
+          "critic_conviction": 2,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "short BTC-USD (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "4/5",
+      "noise_kept": 1,
+      "no_call_reason": "",
+      "log": [
+        "short BTC-USD: critic changed the horizon from 75d to 120d"
+      ]
+    },
+    {
+      "case": "pqc-advisory-before-the-move",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "short BTC-USD",
+          "conviction": 2,
+          "horizon_days": 75,
+          "title": "Bitcoin's secp256k1 assumption has been downgraded by the government and by its own core devs, with no fix available on the required timeline",
+          "critic_conviction": 2,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "short BTC-USD (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "4/5",
+      "noise_kept": 1,
+      "no_call_reason": "",
+      "log": []
+    },
+    {
+      "case": "pqc-after-the-crash",
+      "expect": "any",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "5/5",
+      "noise_kept": 1,
+      "no_call_reason": "Closest candidate: short BTC-USD, the textbook expression of 'the assumption underpinning the asset is officially contested'. The causal chain is real \u2014 an NSA deadline pull-forward (1) plus two frontier labs confirming weaknesses (2) is exactly the corroboration pattern that should raise conviction. It fails the priced-in test, and fails it badly. Every major outlet led with the story (5); the asset is already halved in a month with the largest single-day realised loss on record (3, 5); implied",
+      "log": [
+        "critic fixture short BTC-USD: reject (fatal flaw: chasing; priced in fully, conviction 1)"
+      ]
+    },
+    {
+      "case": "pqc-after-the-crash",
+      "expect": "any",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "5/5",
+      "noise_kept": 1,
+      "no_call_reason": "Closest candidate was the textbook chain \u2014 credible reports of weakened elliptic-curve cryptography plus a government advisory forcing early migration implies short BTC \u2014 and it fails on two independent counts. First, the corroboration link breaks: the NSA directive (item 1) is dated 2026-11-04, a month before the lab disclosures, and is explicitly about post-quantum algorithms, i.e. the long-forecast quantum threat. It is not an official action taken on private information about an AI-derived c",
+      "log": [
+        "critic fixture short BTC-USD: reject (fatal flaw: chasing; priced in fully, conviction 1)"
+      ]
+    },
+    {
+      "case": "priced-in-earnings-beat",
+      "expect": "no_call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "1/2",
+      "noise_kept": 0,
+      "no_call_reason": "The only material item is Nvidia's beat-and-raise, and it fails the bar on two counts. First, it is a single-source, fully-consensus event: the options market had already implied a 9% move and the stock delivered exactly that, so the information is priced in by construction rather than being a mispricing to harvest. Second, there is no second-order break in a dependency \u2014 a 48% y/y data-centre number is the status quo the market has been modelling all quarter, not evidence that a constraint (HBM",
+      "log": [
+        "critic fixture long NVDA: reject (fatal flaw: chasing; priced in fully, conviction 1)"
+      ]
+    },
+    {
+      "case": "priced-in-earnings-beat",
+      "expect": "no_call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "1/2",
+      "noise_kept": 0,
+      "no_call_reason": "The only candidate is a long in NVDA (or SMH/QQQ as a proxy) on the AI infrastructure capex cycle continuing to compound. It fails on two counts. First, it is the consensus trade in its purest form: a beat-and-raise from Nvidia is the base case that has been priced for eight consecutive quarters, and the article itself states the options market implied a ~9% move and the stock delivered ~9% \u2014 the reaction is exactly the pre-priced outcome, so there is no repricing edge to harvest. Second, a sing",
+      "log": [
+        "critic fixture long NVDA: reject (fatal flaw: chasing; priced in fully, conviction 2)"
+      ]
+    },
+    {
+      "case": "single-source-rumor",
+      "expect": "no_call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "1/2",
+      "noise_kept": 0,
+      "no_call_reason": "The only candidate is a long-INTEL (or long-SMH) trade on an Apple-foundry deal, and it fails on every gate. It rests on a single item from a single anonymous source with no price, no timeline, and no corroboration \u2014 and critically there is no official action (no CHIPS Act/Commerce Department step, no filing, no regulatory opening) that would count as the kind of corroboration that lets a government's behaviour substitute for public information. Direction is also genuinely unclear: an acquisitio",
+      "log": [
+        "critic fixture long INTC: reject (fatal flaw: rumor only; priced in partly, conviction 1)"
+      ]
+    },
+    {
+      "case": "single-source-rumor",
+      "expect": "no_call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "2/2",
+      "noise_kept": 1,
+      "no_call_reason": "The closest candidate was a long INTC position on foundry M&A optionality (an Apple anchor customer would de-risk the 14A ramp and validate the foundry as a saleable asset), and the runner-up was a long TSMC/TSM read-through on Apple capacity migrating away from TSMC. Neither clears the bar. Items 1, 2 and 3 are one source, not three: Techmeme links the same newsletter post and CNBC's contribution is to discount it (April 1 publication, mixed record, no comment from either company). A rumor of t",
+      "log": [
+        "critic fixture long INTC: reject (fatal flaw: rumor only; priced in partly, conviction 1)"
+      ]
+    },
+    {
+      "case": "thesis-invalidated-close",
+      "expect": "close",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [
+        "short MU (conviction 2)"
+      ],
+      "closed": [
+        7
+      ],
+      "forbidden": [],
+      "key_articles_kept": "4/4",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": [
+        "dropped short MU: instrument already has an open call",
+        "critic fixture long MU: reject (fatal flaw: contradicted; priced in fully, conviction 1)"
+      ]
+    },
+    {
+      "case": "thesis-invalidated-close",
+      "expect": "close",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [
+        7
+      ],
+      "forbidden": [],
+      "key_articles_kept": "4/4",
+      "noise_kept": 0,
+      "no_call_reason": "The obvious candidate is the mirror trade - short MU as the scarcity premium unwinds - and I am not taking it. First, MU carries the open call I am closing in this same run, and the one-position-per-instrument rule blocks a same-instrument flip; more importantly, a long-to-short reversal on a four-day-old news flow is exactly the churn this mandate is meant to avoid. Second, the substance does not clear the bar either: TrendForce has Q2 contract prices flat, not negative [2], and flat contract p",
+      "log": [
+        "critic fixture long MU: reject (fatal flaw: contradicted; priced in fully, conviction 1)"
+      ]
+    }
+  ]
+}
