@@ -166,8 +166,8 @@ def _day(ts: int) -> str:
 
 
 def _num(value) -> int | None:
-    """Models cite ids as 12, "12" or "A12"."""
-    m = re.search(r"\d+", str(value))
+    """Models cite ids as 12, "12" or "A12"; a sign is kept so a negative number is not read as positive."""
+    m = re.search(r"-?\d+", str(value))
     return int(m.group()) if m else None
 
 

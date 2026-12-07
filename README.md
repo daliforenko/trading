@@ -37,6 +37,15 @@ or more: the model is not deterministic and a single run is noise. Results are s
 `evals/results/`. The scenarios are synthetic and the expected answers are judgment, so the score
 compares versions; it does not measure profitability.
 
+## Tests
+
+    uv run pytest
+
+Unit tests cover the gating rules, the critic's verdict logic, review and close transitions, the
+token check, feed parsing, the public-address guard and the performance maths. They use a fake model
+and no network, and run in CI on every push; a tag only becomes an image if they pass. They check
+that the rules are enforced, not that the model's calls are good: that is what the golden cases are for.
+
 ## Reviewing calls
 
 Calls start as `unreviewed`. Open a Claude Code session in this repo and ask it to review the calls

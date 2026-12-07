@@ -15,5 +15,6 @@ trade calls with an explicit causal chain, and stores them for review. Deployed 
   (`uv run --env-file .env python -m sentiment.evals --runs 3`) and compare with the last file in
   `evals/results/`. Asking the critic for a verdict outright makes it reject nearly everything; keep
   the verdict in code.
+- `uv run pytest` must pass before committing; add a test with any change to a gating rule.
 - Release: push a `v*` tag; the workflow publishes `ghcr.io/daliforenko/trading:<version>`; bump the
   image tag in the homelab repo.
