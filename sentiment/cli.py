@@ -78,6 +78,7 @@ def _detail(c: dict) -> str:
         *[f"  - {r}" for r in c["risks"] or []],
         "",
         "ENGINE'S OWN CRITIQUE",
+        f"  core thesis after critique: {(c['critique'] or {}).get('core_thesis') or '-'}",
         *[f"  - {r}" for r in (c["critique"] or {}).get("issues", [])],
         f"  strongest counter: {(c['critique'] or {}).get('strongest_counter') or '-'}",
         "",

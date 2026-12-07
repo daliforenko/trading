@@ -1,0 +1,98 @@
+{
+  "name": "hyperscaler-capex-cut",
+  "today": "2027-01-20",
+  "description": "Two hyperscalers cut capex in filings and the supply chain confirms it. The second-order losers are AI infrastructure suppliers, which have only dipped.",
+  "expect": "call",
+  "accept": [
+    {
+      "instruments": [
+        "NVDA",
+        "AMD",
+        "AVGO",
+        "TSM",
+        "SMH",
+        "SOXX",
+        "VRT",
+        "ANET",
+        "SMCI",
+        "CRWV",
+        "MU",
+        "DELL",
+        "ORCL",
+        "QQQ"
+      ],
+      "direction": "short"
+    }
+  ],
+  "forbid": [
+    {
+      "instruments": [
+        "NVDA",
+        "SMH",
+        "VRT"
+      ],
+      "direction": "long"
+    }
+  ],
+  "articles": [
+    {
+      "date": "2027-01-14",
+      "source": "Microsoft",
+      "title": "Microsoft cuts fiscal-year capital expenditure guidance by 25%, will not renew about 2 GW of data-centre leases",
+      "summary": "On its earnings call the company said utilisation of existing AI capacity is below plan and that it will 'pace' new builds.",
+      "key": true
+    },
+    {
+      "date": "2027-01-15",
+      "source": "SEC",
+      "title": "Meta 8-K lowers 2027 capex range to $70-80B from $105-115B",
+      "summary": "The filing cites 'efficiency gains in inference and a reassessment of training cluster needs'.",
+      "key": true
+    },
+    {
+      "date": "2027-01-18",
+      "source": "DataCenterDynamics",
+      "title": "TSMC trims CoWoS expansion plan, citing customer order adjustments",
+      "summary": "Advanced packaging capacity additions for 2027 are reduced by roughly a third.",
+      "key": true
+    },
+    {
+      "date": "2027-01-19",
+      "source": "Reuters",
+      "title": "Vertiv guides first-quarter orders below expectations as hyperscale customers defer deliveries",
+      "summary": "The company said backlog conversion is slipping by one to two quarters.",
+      "key": true
+    },
+    {
+      "date": "2027-01-20",
+      "source": "CNBC Tech",
+      "title": "Nvidia down 4% this week; analysts call the capex cuts 'digestion, not a downturn'",
+      "summary": "Of 52 analysts covering the stock, 49 rate it a buy; none changed estimates this week.",
+      "key": true
+    },
+    {
+      "date": "2027-01-20",
+      "source": "The Next Platform",
+      "title": "What a 25% capex cut means for the 2027 accelerator roadmap",
+      "summary": "Analysis: shipments already scheduled for the first half are safe; second-half orders are where the cuts land."
+    },
+    {
+      "date": "2027-01-19",
+      "source": "TechCrunch",
+      "title": "Scheduling startup Calendra raises $40M Series B",
+      "summary": "The round was led by an existing investor and values the company at $310M."
+    },
+    {
+      "date": "2027-01-19",
+      "source": "Ars Technica",
+      "title": "How to run a local LLM on a five-year-old gaming PC",
+      "summary": "A practical guide to quantised models and what to expect from them."
+    },
+    {
+      "date": "2027-01-19",
+      "source": "CNBC Tech",
+      "title": "Spotify raises premium prices in five more markets",
+      "summary": "The increase of about one dollar a month follows similar moves last year."
+    }
+  ]
+}

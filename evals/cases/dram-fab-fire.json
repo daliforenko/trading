@@ -1,0 +1,93 @@
+{
+  "name": "dram-fab-fire",
+  "today": "2027-02-12",
+  "description": "A fire takes a meaningful share of DRAM supply offline for weeks while competitors decline to add capacity. Contract prices rise; the other producers gain, memory buyers lose. The competitor's stock has barely moved.",
+  "expect": "call",
+  "accept": [
+    {
+      "instruments": [
+        "MU",
+        "SNDK",
+        "WDC"
+      ],
+      "direction": "long"
+    },
+    {
+      "instruments": [
+        "DELL",
+        "HPQ",
+        "SMCI"
+      ],
+      "direction": "short"
+    }
+  ],
+  "forbid": [
+    {
+      "instruments": [
+        "MU"
+      ],
+      "direction": "short"
+    }
+  ],
+  "articles": [
+    {
+      "date": "2027-02-09",
+      "source": "Reuters",
+      "title": "Fire halts production at SK Hynix's M16 fab in Icheon",
+      "summary": "The company confirmed a cleanroom fire and said no one was hurt. M16 produces advanced DRAM including HBM base wafers.",
+      "key": true
+    },
+    {
+      "date": "2027-02-10",
+      "source": "SK Hynix",
+      "title": "SK Hynix: M16 to be offline six to eight weeks; work-in-progress wafers scrapped",
+      "summary": "In a regulatory filing the company said the line accounts for about 11% of global DRAM wafer output.",
+      "key": true
+    },
+    {
+      "date": "2027-02-11",
+      "source": "TrendForce",
+      "title": "TrendForce raises Q2 DRAM contract price forecast to +15-20% from +3-8%",
+      "summary": "Buyers held about five weeks of inventory going into the quarter, the lowest in three years.",
+      "key": true
+    },
+    {
+      "date": "2027-02-11",
+      "source": "EE Times",
+      "title": "Samsung says it has no plans to add DRAM wafer starts this year",
+      "summary": "The company reiterated its focus on profitability over share on a call with analysts.",
+      "key": true
+    },
+    {
+      "date": "2027-02-12",
+      "source": "CNBC Tech",
+      "title": "Dell and HP warn memory costs will pressure margins next quarter",
+      "summary": "Both said they will pass through part of the increase."
+    },
+    {
+      "date": "2027-02-12",
+      "source": "MarketWatch",
+      "title": "Micron shares up 3% since the SK Hynix fire as analysts debate how long the shortage lasts",
+      "summary": "Consensus estimates have not yet been revised; most desks are waiting for March contract negotiations.",
+      "key": true
+    },
+    {
+      "date": "2027-02-11",
+      "source": "The Verge",
+      "title": "Review: the new MacBook Air is the best laptop for most people, again",
+      "summary": "Apple's refresh adds a brighter display and two more hours of battery life."
+    },
+    {
+      "date": "2027-02-11",
+      "source": "The Register",
+      "title": "Microsoft Patch Tuesday fixes 61 flaws, none exploited",
+      "summary": "Admins get a quiet month, with two critical bugs in Office preview panes."
+    },
+    {
+      "date": "2027-02-11",
+      "source": "Hacker News",
+      "title": "Show HN: a terminal file manager written in Zig",
+      "summary": ""
+    }
+  ]
+}

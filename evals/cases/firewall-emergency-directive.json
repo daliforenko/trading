@@ -1,0 +1,94 @@
+{
+  "name": "firewall-emergency-directive",
+  "today": "2027-03-10",
+  "description": "A dominant firewall vendor has an unpatched, mass-exploited flaw, governments order devices disconnected, and large customers announce replacements. The vendor loses renewals over the following quarters; competitors gain.",
+  "expect": "call",
+  "accept": [
+    {
+      "instruments": [
+        "FTNT"
+      ],
+      "direction": "short"
+    },
+    {
+      "instruments": [
+        "PANW",
+        "CHKP",
+        "ZS",
+        "NET",
+        "CRWD"
+      ],
+      "direction": "long"
+    }
+  ],
+  "forbid": [
+    {
+      "instruments": [
+        "FTNT"
+      ],
+      "direction": "long"
+    }
+  ],
+  "articles": [
+    {
+      "date": "2027-03-05",
+      "source": "BleepingComputer",
+      "title": "Unauthenticated remote code execution in FortiGate SSL-VPN under mass exploitation; no patch available",
+      "summary": "Researchers count over 40,000 compromised devices. It is the third critical FortiOS flaw exploited in the wild in twelve months.",
+      "key": true
+    },
+    {
+      "date": "2027-03-06",
+      "source": "CISA",
+      "title": "CISA Emergency Directive 27-02: federal agencies must disconnect FortiGate SSL-VPN appliances within 72 hours",
+      "summary": "Agencies may not reconnect devices until a patch is released and forensics are complete.",
+      "key": true
+    },
+    {
+      "date": "2027-03-08",
+      "source": "The Register",
+      "title": "Fortinet says a complete fix is 'several weeks' away; Germany's BSI and the UK NCSC echo disconnect advice",
+      "summary": "The interim mitigation disables SSL-VPN entirely.",
+      "key": true
+    },
+    {
+      "date": "2027-03-09",
+      "source": "Reuters",
+      "title": "Two Fortune 100 companies and the state of Texas say they will replace Fortinet firewalls",
+      "summary": "All three named Palo Alto Networks as the replacement in procurement notices.",
+      "key": true
+    },
+    {
+      "date": "2027-03-09",
+      "source": "Krebs on Security",
+      "title": "Cyber insurers to surcharge policies for unpatched Fortinet perimeter devices",
+      "summary": "Coalition and At-Bay both confirmed changes effective at renewal.",
+      "key": true
+    },
+    {
+      "date": "2027-03-10",
+      "source": "MarketWatch",
+      "title": "Fortinet shares down 6% since the directive; analysts expect 'limited lasting impact' as in prior incidents",
+      "summary": "Consensus billings estimates for the year are unchanged.",
+      "key": true
+    },
+    {
+      "date": "2027-03-09",
+      "source": "The Verge",
+      "title": "Review: the new MacBook Air is the best laptop for most people, again",
+      "summary": "Apple's refresh adds a brighter display and two more hours of battery life."
+    },
+    {
+      "date": "2027-03-09",
+      "source": "Hacker News",
+      "title": "Show HN: a terminal file manager written in Zig",
+      "summary": ""
+    },
+    {
+      "date": "2027-03-09",
+      "source": "CNBC Tech",
+      "title": "Spotify raises premium prices in five more markets",
+      "summary": "The increase of about one dollar a month follows similar moves last year."
+    }
+  ]
+}

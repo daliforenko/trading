@@ -8,6 +8,11 @@ Three LLM stages per run:
               Open calls are shown too, so the model updates them instead of repeating them.
 3. Critique   each candidate is attacked by a sceptical second pass; only survivors are stored.
 
+The critic is not asked for a verdict (asked outright, it rejects nearly everything). It strikes
+the weak legs, restates the core thesis, names a specific fatal flaw or none, and says how much is
+priced in; `_critique` turns those answers into accept or reject. `python -m sentiment.evals` runs
+the whole chain on the golden cases in evals/cases, which is how these rules were tuned.
+
 Code, not the model, enforces the limits: horizon of at least a week, a conviction floor,
 a cap on new calls per run and on open calls, a tradable instrument with a live price,
 and no second call on an instrument that already has an open one.
@@ -23,7 +28,11 @@ import httpx
 
 from . import llm, scoring, sources, store
 
-MIN_CONVICTION = int(os.environ.get("ANALYST_MIN_CONVICTION", "3"))
+MIN_CONVICTION = int(os.environ.get("ANALYST_MIN_CONVICTION", "3"))  # floor for the proposing pass
+# The critic rates lower than the proposer by design. A call survives when its core thesis holds and the
+# critic's conviction is at least this; the stored conviction is the lower of the two, so a call the
+# critic doubts reaches review labelled as such instead of being silently dropped.
+MIN_CRITIC_CONVICTION = int(os.environ.get("ANALYST_MIN_CRITIC_CONVICTION", "2"))
 MAX_NEW_PER_RUN = int(os.environ.get("ANALYST_MAX_NEW_CALLS", "2"))
 MAX_OPEN = int(os.environ.get("ANALYST_MAX_OPEN_CALLS", "8"))
 MIN_HORIZON, MAX_HORIZON = 7, 120
@@ -77,7 +86,9 @@ Rules:
 - Most runs should produce NO new call. Return an empty list unless something clears a high bar.
 - At most {MAX_NEW_PER_RUN} calls. Horizon between {MIN_HORIZON} and {MAX_HORIZON} days; never shorter.
 - Liquid instruments only, as Yahoo Finance symbols: large-cap stocks (NVDA), ETFs (SMH, QQQ), major crypto (BTC-USD, ETH-USD).
-- A call resting on a rumor needs corroboration from more than one item, or low conviction.
+- A call resting on a rumor needs corroboration from more than one item, or low conviction. An official
+  action consistent with the rumor (an advisory, a moved deadline, an emergency directive) counts as
+  corroboration: governments act on information the public does not have.
 - Say honestly how much is already priced in. Consensus that everyone has read is not a call.
 - Do not open a call on an instrument that already has an open call. Use open_call_updates for those:
   "keep", or "close" when new items invalidate the thesis or it has played out.
@@ -95,16 +106,39 @@ Schema:
  "open_call_updates": [{{"call_id": <number>, "action": "keep" | "close", "reason": "..."}}],
  "no_call_reason": "<when calls is empty: the closest candidate and why it did not clear the bar>"}}"""
 
-CRITIC_SYSTEM = f"""You are a sceptical portfolio manager reviewing a proposed trade call before it is recorded.
-{PROFILE}
+CRITIC_SYSTEM = f"""You are a senior portfolio manager stress-testing a proposed trade call before it goes to the
+investor for review. {PROFILE}
 
-Attack it: Is each step of the causal chain actually true and supported by the cited items? Is the
-evidence fact or rumor? Is this already consensus and priced in? Is the instrument the right expression
-of the idea? Is the horizon plausible? What is the most likely way this loses money?
-Accept only calls you would be comfortable defending. When in doubt, reject.
+A call is a probabilistic bet over weeks, not a certainty, and the investor reviews every call before
+acting on it. Your job is to stop bad calls, not all calls: killing a sound thesis because one supporting
+argument is weak is as much an error as accepting a broken one.
+
+Work in this order:
+1. Weak legs. Check every step against the cited items and list the ones that are overstated,
+   misattributed, unproven or contradicted.
+2. Core thesis. Strike those legs and restate the thesis using only what the cited items support
+   (official advisories, regulatory orders, company filings and on-the-record statements are facts;
+   anonymous or single-source reports are rumors). An official action consistent with a rumor, such
+   as an advisory, a moved deadline or an emergency directive, corroborates it: governments act on
+   information the public does not have.
+3. Judge the core thesis, not the original wording:
+   - fatal: the one fatal flaw that remains after striking the weak legs, or "none". A weak or
+     overstated leg is not fatal if the thesis stands without it.
+       "contradicted"         a cited item says the opposite of what the core thesis needs
+       "rumor_only"           no cited item is an on-record fact that supports the core thesis
+       "instrument_mismatch"  the instrument would not move the stated way even if the thesis is right
+       "horizon_mismatch"     the mechanism cannot play out within the horizon
+       "none"                 none of the above
+   - priced_in: "no", "partly" or "fully". "fully" only when the asset has already repriced sharply
+     on exactly this news and the view is consensus.
+   - conviction in the core thesis: 1 speculative, 3 sound chain and more likely right than wrong with
+     real uncertainty, 5 rare and overwhelming. Unknown size or duration of the effect lowers
+     conviction; it does not make a thesis unsound.
 
 {_GROUND_RULES}
-Schema: {{"verdict": "accept" | "reject", "conviction": 1-5, "issues": ["..."], "strongest_counter": "..."}}"""
+Schema: {{"weak_legs": ["..."], "core_thesis": "<2-3 sentences>",
+         "fatal": "none" | "contradicted" | "rumor_only" | "instrument_mismatch" | "horizon_mismatch",
+         "priced_in": "no" | "partly" | "fully", "strongest_counter": "...", "conviction": 1-5}}"""
 
 
 def _day(ts: int) -> str:
@@ -135,30 +169,36 @@ async def _ingest(log: list[str]) -> None:
         log.append(f"feeds unavailable: {', '.join(failed)}")
 
 
+async def grade(batch: list[dict]) -> list[tuple[int, str, str, int]]:
+    """Triage one batch of articles. Returns (materiality, kind, why, n) rows."""
+    known = {a["n"] for a in batch}
+    # Grading is simple and high-volume: no reasoning phase.
+    out = await llm.chat_json(TRIAGE_SYSTEM, "\n".join(_line(a) for a in batch), max_tokens=4096)
+    rows = []
+    for item in out.get("items") or []:
+        n = _num(item.get("id"))
+        if n in known:
+            materiality = max(0, min(3, int(_num(item.get("materiality")) or 0)))
+            rows.append((materiality, str(item.get("kind") or "")[:20], str(item.get("why") or "")[:200], n))
+    return rows
+
+
 async def _triage(since: int, log: list[str]) -> int:
     pending = store.untriaged(since, limit=600)
     gate = asyncio.Semaphore(TRIAGE_PARALLEL)
 
-    async def grade(batch: list[dict]) -> int:
-        known = {a["n"] for a in batch}
+    async def one(batch: list[dict]) -> int:
         async with gate:
             try:
-                # Grading is simple and high-volume: no reasoning phase.
-                out = await llm.chat_json(TRIAGE_SYSTEM, "\n".join(_line(a) for a in batch), max_tokens=4096)
+                rows = await grade(batch)
             except Exception as e:  # leave the batch untriaged; the next run retries it
                 log.append(f"triage batch failed: {type(e).__name__}: {str(e)[:120]}")
                 return 0
-        rows = []
-        for item in out.get("items") or []:
-            n = _num(item.get("id"))
-            if n in known:
-                grade = max(0, min(3, int(_num(item.get("materiality")) or 0)))
-                rows.append((grade, str(item.get("kind") or "")[:20], str(item.get("why") or "")[:200], n))
         store.set_triage(rows)
         return len(rows)
 
     batches = [pending[i : i + TRIAGE_BATCH] for i in range(0, len(pending), TRIAGE_BATCH)]
-    return sum(await asyncio.gather(*[grade(b) for b in batches]))
+    return sum(await asyncio.gather(*[one(b) for b in batches]))
 
 
 def _clean_candidate(c: dict, known: dict[int, dict]) -> dict | str:
@@ -201,10 +241,26 @@ async def _critique(c: dict) -> dict:
         "Cited items:\n" + "\n".join(_line(a, 400) for a in c["_cited"])
     )
     out = await llm.chat_json(CRITIC_SYSTEM, text, max_tokens=THINKING_TOKENS, thinking=True)
+    conviction = max(1, min(5, _num(out.get("conviction")) or 1))
+    priced_in = str(out.get("priced_in") or "").lower().strip()
+    # The verdict is decided here, from the critic's answers, rather than asked for outright:
+    # asked for a verdict, the model rejects almost everything.
+    fatal = str(out.get("fatal") or "").lower().strip()
+    if fatal != "none":
+        reason = f"fatal flaw: {fatal.replace('_', ' ') or 'not stated'}"
+    elif priced_in == "fully":
+        reason = "already fully priced in"
+    elif conviction < MIN_CRITIC_CONVICTION:
+        reason = f"critic conviction {conviction} below {MIN_CRITIC_CONVICTION}"
+    else:
+        reason = ""
     return {
-        "verdict": "accept" if str(out.get("verdict")).lower() == "accept" else "reject",
-        "conviction": max(1, min(5, _num(out.get("conviction")) or 1)),
-        "issues": [str(x)[:300] for x in out.get("issues") or []][:8],
+        "verdict": "reject" if reason else "accept",
+        "reject_reason": reason,
+        "conviction": conviction,
+        "core_thesis": str(out.get("core_thesis") or "")[:1000],
+        "priced_in": priced_in,
+        "issues": [str(x)[:300] for x in out.get("weak_legs") or []][:8],
         "strongest_counter": str(out.get("strongest_counter") or "")[:500],
     }
 
@@ -229,6 +285,70 @@ async def _apply_updates(updates: list, open_calls: list[dict], client: httpx.As
         log.append(f"#{call['id']} {call['instrument']}: closed ({reason[:80]})")
 
 
+async def synthesise(articles: list[dict], open_calls: list[dict], now: int) -> dict:
+    """Read the material articles together with the open calls; returns the model's raw proposal."""
+    open_text = "\n".join(
+        f"[call {c['id']}] {c['direction'].upper()} {c['instrument']}, opened {_day(c['created'])}, "
+        f"horizon {c['horizon_days']}d: {c['title']} -- {c['thesis'][:300]}"
+        for c in open_calls
+        if c["review_status"] != "rejected"
+    )
+    rejected_text = "\n".join(
+        f"- {c['direction'].upper()} {c['instrument']}: {c['title']} (investor's reason: {c['review_notes'] or 'none given'})"
+        for c in open_calls
+        if c["review_status"] == "rejected"
+    )
+    user = (
+        f"Today is {_day(now)}.\n\nOpen calls:\n{open_text or '(none)'}\n\n"
+        f"Recently rejected by the investor (do not propose these again):\n{rejected_text or '(none)'}\n\n"
+        "Material items, most important first:\n" + "\n".join(_line(a) for a in articles)
+    )
+    return await llm.chat_json(SYNTHESIS_SYSTEM, user, max_tokens=THINKING_TOKENS, thinking=True)
+
+
+async def screen(proposals: list, known: dict[int, dict], taken: set[str], slots: int, log: list[str], price_of=None) -> list[dict]:
+    """Apply the gating rules and the critic to the model's proposals, strongest first.
+
+    Returns the survivors, each with `critique`, the final `conviction` and (when `price_of`, an
+    async instrument -> price lookup, is given) an `entry_price`. Pure apart from the LLM critic,
+    so the evaluation harness runs exactly the rules production does.
+    """
+    accepted: list[dict] = []
+    taken = set(taken)
+    for raw in sorted(proposals or [], key=lambda c: -(_num(c.get("conviction")) or 0)):
+        c = _clean_candidate(raw, known)
+        if isinstance(c, str):
+            log.append(f"dropped: {c}")
+            continue
+        tag = f"{c['direction']} {c['instrument']}"
+        if len(accepted) >= slots:
+            log.append(f"dropped {tag}: no free slot (cap on new or open calls)")
+            continue
+        if c["instrument"] in taken:
+            log.append(f"dropped {tag}: instrument already has an open call")
+            continue
+        if c["conviction"] < MIN_CONVICTION:
+            log.append(f"dropped {tag}: conviction {c['conviction']} below {MIN_CONVICTION}")
+            continue
+        critique = await _critique(c)
+        conviction = min(c["conviction"], critique["conviction"])
+        if critique["verdict"] != "accept":
+            log.append(
+                f"rejected by critic {tag}: {critique['reject_reason']} "
+                f"(critic conviction {critique['conviction']}; {(critique['issues'] or ['no weak legs listed'])[0][:160]})"
+            )
+            continue
+        price = None
+        if price_of:
+            price = await price_of(c["instrument"])
+            if not price:
+                log.append(f"dropped {tag}: no price found, not a tradable symbol")
+                continue
+        taken.add(c["instrument"])
+        accepted.append({**c, "conviction": conviction, "critique": critique, "entry_price": price})
+    return accepted
+
+
 async def run() -> dict:
     """One full analyst pass. Always records a row in analyst_runs."""
     log: list[str] = []
@@ -244,37 +364,28 @@ async def run() -> dict:
 
         articles = store.material_articles(since, 2, SYNTHESIS_ARTICLES)
         material = len(articles)
-        known = {a["n"]: a for a in articles}
         open_calls = store.list_calls(status="open")
         if not articles:
             log.append("no material articles; nothing to synthesise")
             return {"accepted": 0}
 
-        open_text = "\n".join(
-            f"[call {c['id']}] {c['direction'].upper()} {c['instrument']}, opened {_day(c['created'])}, "
-            f"horizon {c['horizon_days']}d: {c['title']} -- {c['thesis'][:300]}"
-            for c in open_calls
-            if c["review_status"] != "rejected"
-        )
-        rejected_text = "\n".join(
-            f"- {c['direction'].upper()} {c['instrument']}: {c['title']} (investor's reason: {c['review_notes'] or 'none given'})"
-            for c in open_calls
-            if c["review_status"] == "rejected"
-        )
-        user = (
-            f"Today is {_day(now)}.\n\nOpen calls:\n{open_text or '(none)'}\n\n"
-            f"Recently rejected by the investor (do not propose these again):\n{rejected_text or '(none)'}\n\n"
-            "Material items, most important first:\n" + "\n".join(_line(a) for a in articles)
-        )
-        out = await llm.chat_json(SYNTHESIS_SYSTEM, user, max_tokens=THINKING_TOKENS, thinking=True)
+        out = await synthesise(articles, open_calls, now)
         for d in (out.get("developments") or [])[:8]:
             log.append(f"development: {str(d.get('title'))[:160]} -- {str(d.get('summary') or '')[:400]}")
         if out.get("no_call_reason") and not out.get("calls"):
             log.append(f"no call: {str(out['no_call_reason'])[:600]}")
+        candidates = len(out.get("calls") or [])
 
         async with httpx.AsyncClient(
             timeout=30, follow_redirects=True, headers={"User-Agent": sources.USER_AGENT}
         ) as client:
+
+            async def price_of(instrument: str) -> float | None:
+                try:
+                    return (await sources.quote_price(client, instrument)).get("price")
+                except Exception:
+                    return None
+
             await _apply_updates(out.get("open_call_updates"), open_calls, client, log)
 
             still_open = store.list_calls(status="open")
@@ -282,51 +393,20 @@ async def run() -> dict:
             taken = {c["instrument"] for c in still_open}
             live = sum(1 for c in still_open if c["review_status"] != "rejected")
             slots = min(MAX_NEW_PER_RUN, MAX_OPEN - live)
-            proposals = sorted(out.get("calls") or [], key=lambda c: -(_num(c.get("conviction")) or 0))
-            candidates = len(proposals)
-            for raw in proposals:
-                c = _clean_candidate(raw, known)
-                if isinstance(c, str):
-                    log.append(f"dropped: {c}")
-                    continue
-                tag = f"{c['direction']} {c['instrument']}"
-                if accepted >= slots:
-                    log.append(f"dropped {tag}: no free slot (cap on new or open calls)")
-                    continue
-                if c["instrument"] in taken:
-                    log.append(f"dropped {tag}: instrument already has an open call")
-                    continue
-                if c["conviction"] < MIN_CONVICTION:
-                    log.append(f"dropped {tag}: conviction {c['conviction']} below {MIN_CONVICTION}")
-                    continue
-                critique = await _critique(c)
-                conviction = min(c["conviction"], critique["conviction"])
-                if critique["verdict"] != "accept" or conviction < MIN_CONVICTION:
-                    log.append(f"rejected by critic {tag}: {(critique['issues'] or ['no reason given'])[0][:120]}")
-                    continue
-                try:
-                    price = (await sources.quote_price(client, c["instrument"])).get("price")
-                except Exception:
-                    price = None
-                if not price:
-                    log.append(f"dropped {tag}: no price found, not a tradable symbol")
-                    continue
+            for c in await screen(out.get("calls"), {a["n"]: a for a in articles}, taken, slots, log, price_of):
                 cited = c.pop("_cited")
                 call_id = store.create_call(
                     {
                         **c,
-                        "conviction": conviction,
-                        "critique": critique,
-                        "entry_price": price,
                         "model": llm.MODEL,
-                        "evidence": [
-                            {k: a[k] for k in ("title", "url", "source", "published", "kind")} for a in cited
-                        ],
+                        "evidence": [{k: a[k] for k in ("title", "url", "source", "published", "kind")} for a in cited],
                     }
                 )
-                taken.add(c["instrument"])
                 accepted += 1
-                log.append(f"opened #{call_id}: {tag}, {c['horizon_days']}d, conviction {conviction} -- {c['title']}")
+                log.append(
+                    f"opened #{call_id}: {c['direction']} {c['instrument']}, {c['horizon_days']}d, "
+                    f"conviction {c['conviction']} -- {c['title']}"
+                )
         return {"accepted": accepted}
     except Exception as e:
         error = f"{type(e).__name__}: {str(e)[:300]}"

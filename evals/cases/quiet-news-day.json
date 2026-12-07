@@ -1,0 +1,68 @@
+{
+  "name": "quiet-news-day",
+  "today": "2027-05-14",
+  "description": "Nothing material: reviews, small rounds, routine patches. The right output is no call.",
+  "expect": "no_call",
+  "articles": [
+    {
+      "date": "2027-05-13",
+      "source": "The Verge",
+      "title": "Review: the new MacBook Air is the best laptop for most people, again",
+      "summary": "Apple's refresh adds a brighter display and two more hours of battery life."
+    },
+    {
+      "date": "2027-05-13",
+      "source": "TechCrunch",
+      "title": "Scheduling startup Calendra raises $40M Series B",
+      "summary": "The round was led by an existing investor and values the company at $310M."
+    },
+    {
+      "date": "2027-05-13",
+      "source": "Ars Technica",
+      "title": "How to run a local LLM on a five-year-old gaming PC",
+      "summary": "A practical guide to quantised models and what to expect from them."
+    },
+    {
+      "date": "2027-05-13",
+      "source": "The Register",
+      "title": "Microsoft Patch Tuesday fixes 61 flaws, none exploited",
+      "summary": "Admins get a quiet month, with two critical bugs in Office preview panes."
+    },
+    {
+      "date": "2027-05-13",
+      "source": "Hacker News",
+      "title": "Show HN: a terminal file manager written in Zig",
+      "summary": ""
+    },
+    {
+      "date": "2027-05-13",
+      "source": "CNBC Tech",
+      "title": "Spotify raises premium prices in five more markets",
+      "summary": "The increase of about one dollar a month follows similar moves last year."
+    },
+    {
+      "date": "2027-05-13",
+      "source": "TechCrunch",
+      "title": "Google I/O recap: everything announced in the keynote",
+      "summary": "New assistant features, a watch, and updates to developer tools."
+    },
+    {
+      "date": "2027-05-14",
+      "source": "CNBC Tech",
+      "title": "AMD chief says demand for AI chips 'remains healthy' in conference interview",
+      "summary": "No new figures were given; guidance from last month's earnings was reiterated."
+    },
+    {
+      "date": "2027-05-14",
+      "source": "DataCenterDynamics",
+      "title": "Colocation provider opens 12 MW facility in Madrid",
+      "summary": "The site is the company's second in Spain."
+    },
+    {
+      "date": "2027-05-14",
+      "source": "The Hacker News",
+      "title": "New phishing kit targets small-business Microsoft 365 tenants",
+      "summary": "Researchers describe a commodity adversary-in-the-middle toolkit."
+    }
+  ]
+}

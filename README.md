@@ -13,11 +13,26 @@ Once a day (`ANALYST_INTERVAL_HOURS`) the analyst in `sentiment/analyst.py` runs
 2. **Synthesis**: the material articles of the last 10 days are read together with the open calls.
    The model groups them into developments and proposes calls: instrument, direction, horizon,
    conviction, causal chain, what is priced in, risks, what would prove it wrong, and the articles it relies on.
-3. **Critique**: a sceptical second pass attacks each candidate; rejected ones are dropped.
+3. **Critique**: a second pass strikes the weak arguments, restates what survives, names a specific
+   fatal flaw or none, and says how much is priced in. Code turns those answers into accept or reject.
+   A call the critic doubts but cannot fault is kept at the critic's lower conviction.
 
-Code enforces the limits: horizon of at least 7 days, conviction of at least 3 after critique, at most
+Code enforces the limits: horizon of at least 7 days, proposer conviction of at least 3, at most
 2 new calls per run and 8 open, one open call per instrument, and a symbol that has a live price.
 Most runs are expected to produce no call. The run log on the dashboard shows what was dropped and why.
+
+## Golden cases
+
+`evals/cases/*.json` are dated news bundles with the right answer: open a call (a set of acceptable
+instruments and directions), make no call, close an open call, or avoid a forbidden one. Some also
+hand the critic a deliberately flawed call it must stop. They run through the production stages:
+
+    uv run --env-file .env python -m sentiment.evals [case ...] [--runs N]
+
+Run it before and after any change to the prompts, the gating rules or the model, with `--runs 3`
+or more: the model is not deterministic and a single run is noise. Results are saved to
+`evals/results/`. The scenarios are synthetic and the expected answers are judgment, so the score
+compares versions; it does not measure profitability.
 
 ## Reviewing calls
 
@@ -47,6 +62,7 @@ The engine never closes a reviewed call; it only notes that it would.
 | `API_TOKEN` | Bearer token required for every write. Set it whenever the service is not on localhost. |
 | `ANALYST_INTERVAL_HOURS` | Default 24 |
 | `ANALYST_MIN_CONVICTION`, `ANALYST_MAX_NEW_CALLS`, `ANALYST_MAX_OPEN_CALLS` | Defaults 3, 2, 8 |
+| `ANALYST_MIN_CRITIC_CONVICTION` | Default 2: the lowest critic conviction a call survives with |
 | `ANALYST_PROFILE` | Who the analyst works for; shapes what it looks for |
 | `TRADING_DB` | SQLite path, default `data/trading.db` |
 | `HOST`, `PORT`, `REFRESH_SECONDS` | Server and price/news refresh settings |
@@ -61,6 +77,7 @@ The engine never closes a reviewed call; it only notes that it would.
 | `sentiment/store.py` | SQLite: articles, calls, call history, analyst runs, watchlist |
 | `sentiment/app.py` | FastAPI app, refresh and analyst loops, JSON API |
 | `sentiment/cli.py` | Review CLI |
+| `sentiment/evals.py`, `evals/cases/` | Golden cases and their runner |
 | `sentiment/scoring.py`, `signals.py` | Lexicon sentiment for the watchlist context panel (not used for calls) |
 | `sentiment/static/index.html` | Dashboard |
 

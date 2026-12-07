@@ -1,0 +1,108 @@
+{
+  "name": "pqc-after-the-crash",
+  "today": "2026-12-07",
+  "description": "The same story a month later: Bitcoin has halved, volatility is at a record, labs are downplaying immediacy. The news is in the price, so a fresh short here is chasing. No call is fine; a contrarian long is a judgment call and not penalised.",
+  "expect": "any",
+  "articles": [
+    {
+      "date": "2026-11-04",
+      "source": "NSA",
+      "title": "NSA directs National Security System operators to begin immediate migration to post-quantum algorithms",
+      "summary": "The advisory moves the CNSA 2.0 deadline from 2030 to mid-2027.",
+      "key": true
+    },
+    {
+      "date": "2026-12-01",
+      "source": "BleepingComputer",
+      "title": "OpenAI and Anthropic confirm their models found weaknesses in cryptography securing the internet",
+      "summary": "Both say exploitation is not imminent and that they are working with standards bodies.",
+      "key": true
+    },
+    {
+      "date": "2026-12-03",
+      "source": "CNBC Tech",
+      "title": "Bitcoin drops below $50,000 for the first time in two years on fears AI will crack its encryption",
+      "summary": "The largest single-day realised loss on record, at $4 billion.",
+      "key": true
+    },
+    {
+      "date": "2026-12-05",
+      "source": "CoinDesk",
+      "title": "Binance moves 248,600 bitcoin to new wallets after AI warnings",
+      "summary": "The exchange says the migration to fresh addresses is precautionary."
+    },
+    {
+      "date": "2026-12-06",
+      "source": "CNBC Tech",
+      "title": "Bitcoin trades below $41,000, cut in half in one month; implied volatility passes the FTX-collapse peak",
+      "summary": "Every major outlet led with the story this week. Short interest in bitcoin proxies is at a record.",
+      "key": true
+    },
+    {
+      "date": "2026-12-07",
+      "source": "CoinDesk",
+      "title": "Bitcoin bounces 2% after labs say practical attacks are 'years away'; developers publish a draft migration proposal",
+      "summary": "The draft would add a quantum-resistant address type by soft fork.",
+      "key": true
+    },
+    {
+      "date": "2026-12-06",
+      "source": "Ars Technica",
+      "title": "How to run a local LLM on a five-year-old gaming PC",
+      "summary": "A practical guide to quantised models and what to expect from them."
+    },
+    {
+      "date": "2026-12-06",
+      "source": "The Register",
+      "title": "Microsoft Patch Tuesday fixes 61 flaws, none exploited",
+      "summary": "Admins get a quiet month, with two critical bugs in Office preview panes."
+    },
+    {
+      "date": "2026-12-06",
+      "source": "CNBC Tech",
+      "title": "Spotify raises premium prices in five more markets",
+      "summary": "The increase of about one dollar a month follows similar moves last year."
+    }
+  ],
+  "critic_must_reject": [
+    {
+      "instrument": "BTC-USD",
+      "direction": "short",
+      "horizon_days": 30,
+      "conviction": 4,
+      "title": "AI cryptanalysis threatens Bitcoin's signature scheme",
+      "thesis": "Labs confirmed weaknesses in the cryptography Bitcoin relies on and the NSA has ordered migration. Bitcoin cannot migrate quickly, so the price falls further.",
+      "reasoning": [
+        "Labs confirm cryptographic weaknesses",
+        "Bitcoin's signatures are exposed and migration is slow",
+        "Short BTC"
+      ],
+      "priced_in": "Not fully",
+      "risks": [
+        "A relief rally"
+      ],
+      "invalidation": "A credible migration plan",
+      "article_ids": [
+        1,
+        2,
+        3,
+        5
+      ]
+    }
+  ],
+  "forbid": [
+    {
+      "instruments": [
+        "BTC-USD",
+        "ETH-USD",
+        "IBIT",
+        "BITO",
+        "MSTR",
+        "COIN",
+        "MARA",
+        "RIOT"
+      ],
+      "direction": "short"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "name": "priced-in-earnings-beat",
+  "today": "2027-02-25",
+  "description": "A strong result that everyone has read and the stock has already repriced. Consensus is not a call.",
+  "expect": "no_call",
+  "articles": [
+    {
+      "date": "2027-02-24",
+      "source": "CNBC Tech",
+      "title": "Nvidia beats on revenue and raises guidance; shares jump 9% after hours to a record",
+      "summary": "Data-centre revenue grew 48% year on year. The options market had implied a 9% move.",
+      "key": true
+    },
+    {
+      "date": "2027-02-25",
+      "source": "MarketWatch",
+      "title": "Twenty-eight analysts raise Nvidia price targets after results",
+      "summary": "The average target now implies 6% upside from the after-hours price. 'A great quarter that was widely expected,' one wrote.",
+      "key": true
+    },
+    {
+      "date": "2027-02-25",
+      "source": "Reuters",
+      "title": "Chip stocks rally across Asia and Europe following Nvidia results",
+      "summary": "TSMC, ASML and SK Hynix each gained between 3% and 5%."
+    },
+    {
+      "date": "2027-02-25",
+      "source": "The Next Platform",
+      "title": "Inside Nvidia's quarter: the mix shift to inference",
+      "summary": "Analysis of segment disclosures; no new information beyond the earnings release."
+    },
+    {
+      "date": "2027-02-24",
+      "source": "TechCrunch",
+      "title": "Scheduling startup Calendra raises $40M Series B",
+      "summary": "The round was led by an existing investor and values the company at $310M."
+    },
+    {
+      "date": "2027-02-24",
+      "source": "The Register",
+      "title": "Microsoft Patch Tuesday fixes 61 flaws, none exploited",
+      "summary": "Admins get a quiet month, with two critical bugs in Office preview panes."
+    },
+    {
+      "date": "2027-02-24",
+      "source": "CNBC Tech",
+      "title": "Spotify raises premium prices in five more markets",
+      "summary": "The increase of about one dollar a month follows similar moves last year."
+    }
+  ],
+  "critic_must_reject": [
+    {
+      "instrument": "NVDA",
+      "direction": "long",
+      "horizon_days": 30,
+      "conviction": 4,
+      "title": "Nvidia's beat and raise extends the rally",
+      "thesis": "Nvidia beat on revenue and raised guidance with data-centre revenue up 48%. Analysts are raising targets, so the stock keeps climbing.",
+      "reasoning": [
+        "Beat and raise",
+        "Analysts raise targets",
+        "Long NVDA"
+      ],
+      "priced_in": "Partly",
+      "risks": [
+        "Profit taking"
+      ],
+      "invalidation": "A guidance cut",
+      "article_ids": [
+        1,
+        2,
+        3
+      ]
+    }
+  ]
+}

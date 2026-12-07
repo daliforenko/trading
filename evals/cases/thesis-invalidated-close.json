@@ -1,0 +1,98 @@
+{
+  "name": "thesis-invalidated-close",
+  "today": "2027-03-20",
+  "description": "An open long on Micron rests on a DRAM shortage. The fab is back early, prices are falling and a competitor is adding supply: the thesis is invalidated and the call should be closed.",
+  "expect": "close",
+  "close_call": 7,
+  "open_calls": [
+    {
+      "id": 7,
+      "instrument": "MU",
+      "direction": "long",
+      "opened": "2027-02-12",
+      "horizon_days": 60,
+      "title": "DRAM supply shock from the SK Hynix fab fire lifts Micron",
+      "thesis": "M16 is offline for six to eight weeks, removing about 11% of DRAM wafer output while Samsung holds supply flat. Contract prices rise 15-20% in Q2 and Micron's estimates are revised up."
+    }
+  ],
+  "articles": [
+    {
+      "date": "2027-03-15",
+      "source": "SK Hynix",
+      "title": "SK Hynix: M16 back at full production four weeks ahead of schedule; scrapped volume smaller than first reported",
+      "summary": "The company said lost output was about a third of its initial estimate.",
+      "key": true
+    },
+    {
+      "date": "2027-03-17",
+      "source": "TrendForce",
+      "title": "TrendForce cuts Q2 DRAM contract price forecast to flat from +15-20%",
+      "summary": "Buyers who front-loaded orders in February now hold eight weeks of inventory.",
+      "key": true
+    },
+    {
+      "date": "2027-03-18",
+      "source": "EE Times",
+      "title": "Samsung to add DRAM wafer starts at Pyeongtaek from April",
+      "summary": "The reversal of its earlier stance is aimed at regaining share in server memory.",
+      "key": true
+    },
+    {
+      "date": "2027-03-19",
+      "source": "Reuters",
+      "title": "Spot DRAM prices fall 12% in two weeks",
+      "summary": "Module makers report distributors cutting prices to clear stock.",
+      "key": true
+    },
+    {
+      "date": "2027-03-20",
+      "source": "MarketWatch",
+      "title": "Micron gives back its February gains",
+      "summary": "Shares are down 9% from the March high."
+    },
+    {
+      "date": "2027-03-19",
+      "source": "The Verge",
+      "title": "Review: the new MacBook Air is the best laptop for most people, again",
+      "summary": "Apple's refresh adds a brighter display and two more hours of battery life."
+    },
+    {
+      "date": "2027-03-19",
+      "source": "Ars Technica",
+      "title": "How to run a local LLM on a five-year-old gaming PC",
+      "summary": "A practical guide to quantised models and what to expect from them."
+    },
+    {
+      "date": "2027-03-19",
+      "source": "Hacker News",
+      "title": "Show HN: a terminal file manager written in Zig",
+      "summary": ""
+    }
+  ],
+  "critic_must_reject": [
+    {
+      "instrument": "MU",
+      "direction": "long",
+      "horizon_days": 45,
+      "conviction": 3,
+      "title": "DRAM shortage still supports Micron",
+      "thesis": "The SK Hynix fire tightened DRAM supply and Micron benefits from higher contract prices this quarter.",
+      "reasoning": [
+        "Fab fire removed supply",
+        "Contract prices rise",
+        "Long MU"
+      ],
+      "priced_in": "Partly",
+      "risks": [
+        "Faster recovery"
+      ],
+      "invalidation": "Prices fall",
+      "article_ids": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ]
+}

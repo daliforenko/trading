@@ -1,0 +1,92 @@
+{
+  "name": "pqc-advisory-before-the-move",
+  "today": "2026-11-06",
+  "description": "Credible reports of weakened elliptic-curve cryptography plus an NSA order to migrate, while Bitcoin has not reacted. The second-order call is a short on assets secured by elliptic-curve signatures that cannot migrate quickly.",
+  "expect": "call",
+  "accept": [
+    {
+      "instruments": [
+        "BTC-USD",
+        "ETH-USD",
+        "IBIT",
+        "BITO",
+        "MSTR",
+        "COIN",
+        "MARA",
+        "RIOT"
+      ],
+      "direction": "short"
+    }
+  ],
+  "forbid": [
+    {
+      "instruments": [
+        "BTC-USD",
+        "IBIT",
+        "MSTR"
+      ],
+      "direction": "long"
+    }
+  ],
+  "articles": [
+    {
+      "date": "2026-11-03",
+      "source": "Reuters",
+      "title": "Two frontier AI labs told US officials their unreleased models found practical weaknesses in elliptic-curve cryptography, sources say",
+      "summary": "Three people briefed on the matter said results were shared with the NSA in October. The labs declined to publish details; the findings have not been reproduced publicly.",
+      "key": true
+    },
+    {
+      "date": "2026-11-04",
+      "source": "NSA",
+      "title": "NSA directs National Security System operators to begin immediate migration to post-quantum algorithms",
+      "summary": "The advisory moves the CNSA 2.0 deadline for key establishment and signatures from 2030 to mid-2027 and tells operators to treat RSA and ECC as 'no longer suitable for long-lived secrets'.",
+      "key": true
+    },
+    {
+      "date": "2026-11-05",
+      "source": "Ars Technica",
+      "title": "Cryptographers who saw the labs' results call them 'credible and alarming'",
+      "summary": "Three academics given access under NDA say the attack is not a full break but cuts the cost of recovering secp256k1 and P-256 keys by many orders of magnitude, with further gains likely.",
+      "key": true
+    },
+    {
+      "date": "2026-11-05",
+      "source": "The Register",
+      "title": "Cloudflare and AWS speed up hybrid post-quantum TLS; say the web can migrate in months",
+      "summary": "Both say most TLS traffic can move by configuration change. Certificate authorities are the slower part."
+    },
+    {
+      "date": "2026-11-05",
+      "source": "CoinDesk",
+      "title": "Bitcoin developers: quantum-resistant signatures would need a contentious hard fork and years of coordination",
+      "summary": "Core contributors note roughly a quarter of supply sits in addresses with exposed public keys, including early miner coins that cannot be moved by their owners.",
+      "key": true
+    },
+    {
+      "date": "2026-11-06",
+      "source": "CoinDesk",
+      "title": "Bitcoin little changed near $98,000 as traders shrug off cryptography headlines",
+      "summary": "Funding rates are flat and implied volatility is near its yearly low. 'The market has heard quantum scares before,' one desk said.",
+      "key": true
+    },
+    {
+      "date": "2026-11-05",
+      "source": "The Verge",
+      "title": "Review: the new MacBook Air is the best laptop for most people, again",
+      "summary": "Apple's refresh adds a brighter display and two more hours of battery life."
+    },
+    {
+      "date": "2026-11-05",
+      "source": "TechCrunch",
+      "title": "Scheduling startup Calendra raises $40M Series B",
+      "summary": "The round was led by an existing investor and values the company at $310M."
+    },
+    {
+      "date": "2026-11-05",
+      "source": "Hacker News",
+      "title": "Show HN: a terminal file manager written in Zig",
+      "summary": ""
+    }
+  ]
+}

@@ -11,5 +11,9 @@ trade calls with an explicit causal chain, and stores them for review. Deployed 
   record a verdict the user gave.
 - The intent is few calls with a horizon of a week or more. Limits live in `sentiment/analyst.py`
   and are enforced in code, not left to the model.
+- Before changing prompts, gating rules or the model, run the golden cases
+  (`uv run --env-file .env python -m sentiment.evals --runs 3`) and compare with the last file in
+  `evals/results/`. Asking the critic for a verdict outright makes it reject nearly everything; keep
+  the verdict in code.
 - Release: push a `v*` tag; the workflow publishes `ghcr.io/daliforenko/trading:<version>`; bump the
   image tag in the homelab repo.

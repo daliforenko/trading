@@ -253,7 +253,7 @@ function callCard(c) {
       <h3>Already priced in?</h3><div>${esc(c.priced_in || "–")}</div>
       <h3>What would prove it wrong</h3><div>${esc(c.invalidation || "–")}</div>
       <h3>Risks</h3>${list(c.risks)}
-      <h3>Engine's own critique</h3>${list(crit.issues)}${crit.strongest_counter ? `<div>Strongest counter: ${esc(crit.strongest_counter)}</div>` : ""}
+      <h3>Engine's own critique</h3>${crit.core_thesis ? `<div>What survives the critique: ${esc(crit.core_thesis)}</div>` : ""}${list(crit.issues)}${crit.strongest_counter ? `<div>Strongest counter: ${esc(crit.strongest_counter)}</div>` : ""}
       <h3>Evidence</h3><ul>${evidence || "<li>–</li>"}</ul>
       <div class="sub">Model: ${esc(c.model || "–")}</div>
     </details>

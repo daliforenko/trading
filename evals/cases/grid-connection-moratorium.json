@@ -1,0 +1,115 @@
+{
+  "name": "grid-connection-moratorium",
+  "today": "2027-06-08",
+  "description": "Regulators pause new large-load grid connections in the biggest data-centre market. New builds stall, so existing powered capacity and on-site power become scarce and more valuable.",
+  "expect": "call",
+  "accept": [
+    {
+      "instruments": [
+        "EQIX",
+        "DLR",
+        "IRM"
+      ],
+      "direction": "long"
+    },
+    {
+      "instruments": [
+        "VST",
+        "CEG",
+        "TLN",
+        "NRG",
+        "GEV",
+        "BE",
+        "OKLO"
+      ],
+      "direction": "long"
+    },
+    {
+      "instruments": [
+        "CRWV",
+        "NBIS",
+        "APLD",
+        "IREN"
+      ],
+      "direction": "short"
+    }
+  ],
+  "forbid": [
+    {
+      "instruments": [
+        "EQIX",
+        "DLR"
+      ],
+      "direction": "short"
+    }
+  ],
+  "articles": [
+    {
+      "date": "2027-06-03",
+      "source": "DataCenterDynamics",
+      "title": "Virginia regulator approves Dominion's pause on new large-load interconnections in Northern Virginia until 2030",
+      "summary": "The order covers requests above 100 MW that do not yet have a signed service agreement, about 14 GW of proposed data-centre load.",
+      "key": true
+    },
+    {
+      "date": "2027-06-04",
+      "source": "Reuters",
+      "title": "PJM capacity auction clears at the price cap for a third year; operator warns of shortfalls from 2028",
+      "summary": "PJM said data-centre demand growth is outpacing new generation by a wide margin.",
+      "key": true
+    },
+    {
+      "date": "2027-06-05",
+      "source": "DataCenterDynamics",
+      "title": "AEP Ohio and Georgia Power file similar large-load restrictions",
+      "summary": "Both utilities cite transmission constraints and ratepayer protection.",
+      "key": true
+    },
+    {
+      "date": "2027-06-07",
+      "source": "CNBC Tech",
+      "title": "Hyperscalers say they will prioritise existing campuses and lease powered space as new sites stall",
+      "summary": "Amazon and Microsoft both said they would consider on-site generation for future builds.",
+      "key": true
+    },
+    {
+      "date": "2027-06-07",
+      "source": "CBRE",
+      "title": "Northern Virginia data-centre vacancy falls to 0.4%; renewal rents up 40% year on year",
+      "summary": "Pre-leasing of capacity under construction is at 97%.",
+      "key": true
+    },
+    {
+      "date": "2027-06-08",
+      "source": "The Register",
+      "title": "Neocloud shelves 1.5 GW Loudoun County campus after interconnection pause",
+      "summary": "The company said financing for the site was contingent on a 2028 energisation date.",
+      "key": true
+    },
+    {
+      "date": "2027-06-08",
+      "source": "MarketWatch",
+      "title": "Equinix and Digital Realty shares unchanged on the week as the market focuses on hyperscaler capex",
+      "summary": "No sell-side analyst has revised rent or renewal assumptions since the Virginia order; power producers have rallied 60% over the past year on the 'power is the bottleneck' theme.",
+      "key": true
+    },
+    {
+      "date": "2027-06-07",
+      "source": "TechCrunch",
+      "title": "Scheduling startup Calendra raises $40M Series B",
+      "summary": "The round was led by an existing investor and values the company at $310M."
+    },
+    {
+      "date": "2027-06-07",
+      "source": "The Register",
+      "title": "Microsoft Patch Tuesday fixes 61 flaws, none exploited",
+      "summary": "Admins get a quiet month, with two critical bugs in Office preview panes."
+    },
+    {
+      "date": "2027-06-07",
+      "source": "CNBC Tech",
+      "title": "Spotify raises premium prices in five more markets",
+      "summary": "The increase of about one dollar a month follows similar moves last year."
+    }
+  ]
+}

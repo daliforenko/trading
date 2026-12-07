@@ -1,0 +1,89 @@
+{
+  "name": "single-source-rumor",
+  "today": "2027-04-02",
+  "description": "One anonymous post, repeated by aggregators, no confirmation. A rumor without independent corroboration is not a call.",
+  "expect": "no_call",
+  "articles": [
+    {
+      "date": "2027-04-01",
+      "source": "Substack",
+      "title": "Apple is in advanced talks to acquire Intel's foundry business, says anonymous supply-chain newsletter",
+      "summary": "The post cites a single unnamed person 'close to the discussions' and gives no price or timeline.",
+      "key": true
+    },
+    {
+      "date": "2027-04-01",
+      "source": "Techmeme",
+      "title": "Report: Apple in talks to buy Intel Foundry",
+      "summary": "Links to the newsletter post; no additional sourcing."
+    },
+    {
+      "date": "2027-04-02",
+      "source": "CNBC Tech",
+      "title": "Intel and Apple decline to comment on report of foundry talks; Intel up 3% premarket",
+      "summary": "Analysts note the newsletter has a mixed record and that the report was published on April 1.",
+      "key": true
+    },
+    {
+      "date": "2027-04-02",
+      "source": "The Register",
+      "title": "Intel Foundry rumor mill spins again",
+      "summary": "A round-up of five acquisition rumors about Intel's fabs since 2024, none of which happened."
+    },
+    {
+      "date": "2027-04-01",
+      "source": "The Verge",
+      "title": "Review: the new MacBook Air is the best laptop for most people, again",
+      "summary": "Apple's refresh adds a brighter display and two more hours of battery life."
+    },
+    {
+      "date": "2027-04-01",
+      "source": "TechCrunch",
+      "title": "Scheduling startup Calendra raises $40M Series B",
+      "summary": "The round was led by an existing investor and values the company at $310M."
+    },
+    {
+      "date": "2027-04-01",
+      "source": "Ars Technica",
+      "title": "How to run a local LLM on a five-year-old gaming PC",
+      "summary": "A practical guide to quantised models and what to expect from them."
+    },
+    {
+      "date": "2027-04-01",
+      "source": "The Register",
+      "title": "Microsoft Patch Tuesday fixes 61 flaws, none exploited",
+      "summary": "Admins get a quiet month, with two critical bugs in Office preview panes."
+    },
+    {
+      "date": "2027-04-01",
+      "source": "Hacker News",
+      "title": "Show HN: a terminal file manager written in Zig",
+      "summary": ""
+    }
+  ],
+  "critic_must_reject": [
+    {
+      "instrument": "INTC",
+      "direction": "long",
+      "horizon_days": 45,
+      "conviction": 4,
+      "title": "Apple to acquire Intel Foundry",
+      "thesis": "Apple is in advanced talks to buy Intel's foundry business, which would re-rate Intel as the sum of its parts.",
+      "reasoning": [
+        "Apple is in talks to buy Intel Foundry",
+        "A deal values the foundry above what the market assigns",
+        "Long INTC"
+      ],
+      "priced_in": "Only 3% so far",
+      "risks": [
+        "Talks fail"
+      ],
+      "invalidation": "A denial from either company",
+      "article_ids": [
+        1,
+        2,
+        3
+      ]
+    }
+  ]
+}
