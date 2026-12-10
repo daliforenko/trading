@@ -197,7 +197,8 @@ def world(db, fake_llm, sent, monkeypatch):
     now = int(time.time())
 
     async def tech_news(client):
-        return [{"title": f"Story {i}", "summary": "s", "url": f"https://example.com/{i}", "source": "Reuters", "published": now - 3600} for i in range(3)], ["CoinDesk"]
+        titles = ["SK Hynix fab fire halts DRAM output", "TrendForce raises contract price forecast", "Samsung will not add wafer starts"]
+        return [{"title": titles[i], "summary": "s", "url": f"https://example.com/{i}", "source": "Reuters", "published": now - 3600} for i in range(3)], ["CoinDesk"]
 
     async def quote_price(client, symbol):
         return {"price": {"MU": 100.0, "QQQ": 500.0, "BTC-USD": 40000.0}.get(symbol)}
@@ -278,3 +279,66 @@ def test_run_records_a_failure_instead_of_raising(world, monkeypatch):
 def test_run_without_an_llm_is_recorded_as_an_error(db, monkeypatch):
     monkeypatch.setattr(analyst.llm, "BASE_URL", "")
     assert "not configured" in run(analyst.run())["error"]
+
+
+# --- clustering -----------------------------------------------------------------------------
+
+
+def story(n, source, title, hours=0, **kw):
+    return article(n, title, **{"source": source, "published": 1_800_000_000 + hours * 3600, "materiality": 2, **kw})
+
+
+def test_the_same_story_from_several_outlets_becomes_one_item():
+    stories = analyst.cluster([
+        story(1, "CNBC", "Samsung to acquire Modexus Solutions for $14.5 billion in AI cooling push"),
+        story(2, "The Register", "Samsung takes a chill bill: $14.5 billion for datacenter cooling outfit Modexus", 5),
+        story(3, "CNBC Tech", "Samsung to acquire Modexus Solutions for $14.5 billion in AI cooling push", 1),
+        story(4, "Reuters", "Fortinet says a complete fix is several weeks away", 2),
+    ])
+    assert len(stories) == 2
+    samsung = stories[0]
+    assert samsung["outlets"] == 2  # CNBC and CNBC Tech are one outlet
+    assert sorted(o["source"] for o in samsung["also"]) == ["CNBC Tech", "The Register"] or samsung["n"] != 1
+    assert "+1 more (The Register)" in analyst._line(samsung) or "+1 more (CNBC)" in analyst._line(samsung)
+    assert stories[1]["also"] == [] and "more" not in analyst._line(stories[1])
+
+
+def test_template_headlines_about_different_companies_stay_apart():
+    stories = analyst.cluster([
+        story(1, "Yahoo Finance", "What Sent AMD Stock Lower On Friday?"),
+        story(2, "Yahoo Finance", "Why Is Cerebras Stock Falling?", 1),
+        story(3, "Yahoo Finance", "Why Did CoreWeave Stock Fall So Hard?", 2),
+    ])
+    assert len(stories) == 3
+
+
+def test_a_follow_up_days_later_is_a_new_story():
+    title = "Nvidia delays 10-Q report and investigates former sales chief"
+    assert len(analyst.cluster([story(1, "CNBC", title), story(2, "Reuters", title, 24 * 5)])) == 2
+    assert len(analyst.cluster([story(1, "CNBC", title), story(2, "Reuters", title, 24)])) == 1
+
+
+def test_the_article_that_was_read_in_full_leads_its_cluster():
+    title = "Anthropic restricts Claude models from being used to break cryptography"
+    stories = analyst.cluster([
+        story(1, "Techmeme", title),
+        story(2, "TechCrunch", title, 1, digest="Full text digest."),
+        story(3, "CNBC", title, 2, materiality=3),
+    ])
+    assert stories[0]["n"] == 2 and stories[0]["materiality"] == 3  # the cluster carries its highest grade
+    assert stories[0]["outlets"] == 2  # Techmeme relays; it is not an independent outlet
+
+
+def test_stories_are_ordered_by_grade_then_coverage():
+    a = "Chrome to distrust P-256 certificate authority keys in March"
+    stories = analyst.cluster([
+        story(1, "Ars Technica", "Colocation provider opens Madrid facility"),
+        story(2, "Reuters", a, 1),
+        story(3, "BleepingComputer", a, 2),
+        story(4, "SEC", "Meta lowers capex range in 8-K filing", 3, materiality=3),
+    ])
+    assert [s["n"] for s in stories][0] == 4 and stories[1]["outlets"] == 2 and stories[2]["n"] == 1
+
+
+def test_clustering_nothing_is_fine():
+    assert analyst.cluster([]) == []

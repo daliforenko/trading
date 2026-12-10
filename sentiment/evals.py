@@ -49,7 +49,7 @@ async def run_case(case: dict) -> dict:
     by_n = {a["n"]: a for a in articles}
     for materiality, kind, _why, n in await analyst.grade(articles):
         by_n[n]["materiality"], by_n[n]["kind"] = materiality, kind
-    material = sorted((a for a in articles if a["materiality"] >= 2), key=lambda a: (-a["materiality"], -a["published"]))
+    material = analyst.cluster([a for a in articles if a["materiality"] >= 2])
     keys = [a for a in articles if a["key"]]
 
     open_calls = [

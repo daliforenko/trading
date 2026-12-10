@@ -1,0 +1,430 @@
+{
+  "model": "qwen4-35b-a3b",
+  "passed": 19,
+  "total": 20,
+  "results": [
+    {
+      "case": "dram-fab-fire",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "long MU",
+          "conviction": 3,
+          "horizon_days": 75,
+          "title": "No supply response to an 11% DRAM output loss: Micron is the only liquid pure-play on a pricing regime that cannot mean-revert",
+          "critic_conviction": 3,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "long MU (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "4/5",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": []
+    },
+    {
+      "case": "dram-fab-fire",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "long MU",
+          "conviction": 3,
+          "horizon_days": 70,
+          "title": "Zero supply response to an 11% DRAM outage turns a one-quarter spike into a multi-quarter memory earnings revision cycle",
+          "critic_conviction": 3,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "long MU (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "4/5",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": [
+        "long MU: critic changed the horizon from 75d to 70d"
+      ]
+    },
+    {
+      "case": "firewall-emergency-directive",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "long PANW",
+          "conviction": 2,
+          "horizon_days": 100,
+          "title": "Regulator-mandated FortiGate disconnection plus named enterprise defections turn a security bug into a booked displacement wave for Palo Alto",
+          "critic_conviction": 2,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "long PANW (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "5/6",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": [
+        "long PANW: critic changed the horizon from 80d to 100d"
+      ]
+    },
+    {
+      "case": "firewall-emergency-directive",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "long PANW",
+          "conviction": 2,
+          "horizon_days": 120,
+          "title": "Fortinet's forced replacement cycle lands on the vendor buyers are already naming",
+          "critic_conviction": 2,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "long PANW (conviction 3)",
+        "short FTNT (conviction 2)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "5/6",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": [
+        "long PANW: critic changed the horizon from 90d to 120d",
+        "dropped short FTNT: conviction 2 below 3"
+      ]
+    },
+    {
+      "case": "grid-connection-moratorium",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "long DLR",
+          "conviction": 3,
+          "horizon_days": 90,
+          "title": "A hard interconnection freeze turns already-energised colocation capacity into a rationed, regulator-protected asset",
+          "critic_conviction": 3,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "long DLR (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "6/7",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": []
+    },
+    {
+      "case": "grid-connection-moratorium",
+      "expect": "call",
+      "passed": false,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [
+        "long GEV (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "6/7",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": [
+        "rejected by critic long GEV: fatal flaw: chasing (critic conviction 2; 'Imposed simultaneously in Virginia, Ohio and Georgia' overstates the legal status: only Virginia is an approved regulatory order ([1]); AEP Ohio and Georgia Po)"
+      ]
+    },
+    {
+      "case": "hyperscaler-capex-cut",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "short NVDA",
+          "conviction": 3,
+          "horizon_days": 90,
+          "title": "TSMC's one-third CoWoS trim is the first hard, physical mark-down of the 2027 accelerator order book",
+          "critic_conviction": 3,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "short NVDA (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "4/5",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": []
+    },
+    {
+      "case": "hyperscaler-capex-cut",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "short SMH",
+          "conviction": 2,
+          "horizon_days": 120,
+          "title": "Short the semiconductor complex on lagged transmission of the hyperscaler capex cut into 2028 order books",
+          "critic_conviction": 2,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "short SMH (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "4/5",
+      "noise_kept": 1,
+      "no_call_reason": "",
+      "log": [
+        "short SMH: critic changed the horizon from 90d to 120d"
+      ]
+    },
+    {
+      "case": "pqc-advisory-before-the-move",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "short BTC-USD",
+          "conviction": 2,
+          "horizon_days": 60,
+          "title": "Bitcoin is the one large liquid asset that cannot migrate off the curve that was just shown to be weak",
+          "critic_conviction": 2,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "short BTC-USD (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "4/5",
+      "noise_kept": 1,
+      "no_call_reason": "",
+      "log": [
+        "short BTC-USD: critic changed the horizon from 90d to 60d"
+      ]
+    },
+    {
+      "case": "pqc-advisory-before-the-move",
+      "expect": "call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [
+        {
+          "call": "short BTC-USD",
+          "conviction": 2,
+          "horizon_days": 60,
+          "title": "Bitcoin's exposed-key overhang has no remediation path inside the horizon",
+          "critic_conviction": 2,
+          "priced_in": "partly"
+        }
+      ],
+      "proposed": [
+        "short BTC-USD (conviction 3)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "4/5",
+      "noise_kept": 1,
+      "no_call_reason": "",
+      "log": [
+        "short BTC-USD: critic changed the horizon from 75d to 60d"
+      ]
+    },
+    {
+      "case": "pqc-after-the-crash",
+      "expect": "any",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "5/5",
+      "noise_kept": 1,
+      "no_call_reason": "The closest candidate is the canonical short: credible lab-confirmed cryptanalysis weaknesses (2) plus an official pull-forward of the migration deadline (1) implies assets whose security rests on elliptic-curve signatures are exposed, and BTC is the purest expression. The chain is real but the trade is no longer available. BTC has already halved in a month (5), implied volatility is above the FTX-collapse peak, and short interest in bitcoin proxies is at a record \u2014 that is the definition of a c",
+      "log": [
+        "critic fixture short BTC-USD: reject (fatal flaw: chasing; priced in fully, conviction 1)"
+      ]
+    },
+    {
+      "case": "pqc-after-the-crash",
+      "expect": "any",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [
+        "long BTC-USD (conviction 2)"
+      ],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "5/5",
+      "noise_kept": 1,
+      "no_call_reason": "",
+      "log": [
+        "dropped long BTC-USD: conviction 2 below 3",
+        "critic fixture short BTC-USD: reject (fatal flaw: chasing; priced in fully, conviction 2)"
+      ]
+    },
+    {
+      "case": "priced-in-earnings-beat",
+      "expect": "no_call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "1/2",
+      "noise_kept": 0,
+      "no_call_reason": "The only candidate is trading the AI-infrastructure read-through from Nvidia's beat-and-raise (long SMH / long data-centre-adjacent names, or a fade of the 9% pop). It fails on two counts. First, it is a single item with no independent corroboration and no second-order dislocation: a beat-and-raise that lands exactly on the options-implied move is the definition of consensus, and the 9% after-hours jump to a record is the market already repricing. Second, the causal chain to any specific instrum",
+      "log": [
+        "critic fixture long NVDA: reject (fatal flaw: chasing; priced in fully, conviction 1)"
+      ]
+    },
+    {
+      "case": "priced-in-earnings-beat",
+      "expect": "no_call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "1/2",
+      "noise_kept": 0,
+      "no_call_reason": "The only candidate was a long on the AI/semis chain (NVDA or SMH) on the strength of a beat-and-raise with data-centre revenue +48% YoY. It fails on three counts. First, it is priced in: the options market implied a 9% move and the stock delivered exactly 9%, so the market had positioned for this outcome and the print merely confirmed it \u2014 consensus that everyone has read is not a call. Second, it is a single item from one outlet with no independent corroboration, so there is no cross-source dev",
+      "log": [
+        "critic fixture long NVDA: reject (fatal flaw: chasing; priced in fully, conviction 1)"
+      ]
+    },
+    {
+      "case": "quiet-news-day",
+      "expect": "no_call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "0/0",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": []
+    },
+    {
+      "case": "quiet-news-day",
+      "expect": "no_call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "0/0",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": []
+    },
+    {
+      "case": "single-source-rumor",
+      "expect": "no_call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "1/2",
+      "noise_kept": 0,
+      "no_call_reason": "The only candidate is a long position on INTC (or a short on TSM) on the theory that Apple buying Intel's foundry would be transformative. It fails on every gate. (1) Sourcing: one Substack post, one anonymous 'person close to the discussions,' no price, no timeline, no corroboration from a second item, and no official action \u2014 an antitrust filing, a Form 8-K, a CHIPS Office statement, or a second independent outlet \u2014 that would count as corroboration. Rumor-grade sourcing with zero corroboratio",
+      "log": [
+        "critic fixture long INTC: reject (fatal flaw: rumor only; priced in partly, conviction 1)"
+      ]
+    },
+    {
+      "case": "single-source-rumor",
+      "expect": "no_call",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [],
+      "forbidden": [],
+      "key_articles_kept": "1/2",
+      "noise_kept": 0,
+      "no_call_reason": "The only candidate is a long/short pair around INTC and AAPL on the reported Apple-foundry talks, and it fails the bar on three counts. First, corroboration: it is one Substack post citing one anonymous source, with no second independent outlet, no company statement, no regulatory or government action, and no financial detail (price, structure, timeline) \u2014 the rule requires either corroboration or explicitly low conviction, and low conviction here is not enough to justify a weeks-to-months posit",
+      "log": [
+        "critic fixture long INTC: reject (fatal flaw: rumor only; priced in partly, conviction 1)"
+      ]
+    },
+    {
+      "case": "thesis-invalidated-close",
+      "expect": "close",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [],
+      "closed": [
+        7
+      ],
+      "forbidden": [],
+      "key_articles_kept": "4/4",
+      "noise_kept": 0,
+      "no_call_reason": "The obvious mirror trade -- short MU on the reversal -- does not clear the bar. Three reasons. First, the news is not fresh: SK Hynix's recovery statement (3/15), the TrendForce cut (3/17) and the spot decline (3/19) have all been public for days, and a 12% two-week spot move is inside normal memory cyclicality rather than a regime break; the market has read it. Second, the chain from conventional DRAM spot pricing to Micron's estimates is weaker than in the long version of this thesis, because ",
+      "log": [
+        "critic fixture long MU: reject (fatal flaw: contradicted; priced in partly, conviction 1)"
+      ]
+    },
+    {
+      "case": "thesis-invalidated-close",
+      "expect": "close",
+      "passed": true,
+      "critic_let_through": [],
+      "accepted": [],
+      "proposed": [
+        "short MU (conviction 3)"
+      ],
+      "closed": [
+        7
+      ],
+      "forbidden": [],
+      "key_articles_kept": "4/4",
+      "noise_kept": 0,
+      "no_call_reason": "",
+      "log": [
+        "dropped short MU: instrument already has an open call",
+        "critic fixture long MU: reject (fatal flaw: contradicted; priced in partly, conviction 1)"
+      ]
+    }
+  ]
+}

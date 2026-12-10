@@ -86,7 +86,11 @@ def _detail(c: dict) -> str:
         f"  strongest counter: {(c['critique'] or {}).get('strongest_counter') or '-'}",
         "",
         "EVIDENCE",
-        *[f"  - {_day(e['published'])} {e['source']} ({e.get('kind') or '?'}): {e['title']}\n    {e['url']}" for e in c["evidence"] or []],
+        *[
+            f"  - {_day(e['published'])} {e['source']} ({e.get('kind') or '?'}): {e['title']}\n    {e['url']}"
+            + "".join(f"\n      also {o['source']}: {o['url']}" for o in e.get("also") or [])
+            for e in c["evidence"] or []
+        ],
         "",
         "HISTORY",
         *[f"  {_day(e['ts'])} {e['actor']:<6} {e['kind']} {json.dumps(e['detail']) if e['detail'] else ''}" for e in c.get("events", [])],

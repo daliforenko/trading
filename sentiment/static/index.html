@@ -233,7 +233,7 @@ function callCard(c) {
   const reviewed = c.review_status === "unreviewed" ? "" :
     `<div class="note-box"><b>${esc(label)}</b> <span class="sub">${esc(c.reviewer)} · ${day(c.reviewed_at)}</span><div>${esc(c.review_notes)}</div></div>`;
   const suggested = c.close_suggested ? `<div class="note-box"><b>The analyst would now close this call</b><div>${esc(c.close_suggested)}</div></div>` : "";
-  const evidence = (c.evidence || []).map((e) => `<li>${link(e.url, e.title)} <span class="sub">${esc(e.source)} · ${day(e.published)}${e.kind ? " · " + esc(e.kind) : ""}</span></li>`).join("");
+  const evidence = (c.evidence || []).map((e) => `<li>${link(e.url, e.title)} <span class="sub">${esc(e.source)} · ${day(e.published)}${e.kind ? " · " + esc(e.kind) : ""}${(e.also || []).length ? " · also " + e.also.map((o) => link(o.url, o.source)).join(", ") : ""}</span></li>`).join("");
   const crit = c.critique || {};
   return `<article class="call" id="call-${c.id}">
     <div class="head">

@@ -4,6 +4,8 @@ Three LLM stages per run:
 
 1. Triage     every new article gets a materiality grade (0-3) and a kind (fact / rumor / ...).
    Reading    material articles are fetched in full and condensed to a digest of their facts.
+   Clustering articles about the same story are collapsed into one item that lists its outlets,
+              so one event does not crowd out the rest or pass for several confirmations.
 2. Synthesis  the material articles of the last days are read together, connected into
               developments, and turned into candidate calls with an explicit causal chain.
               Open calls are shown too, so the model updates them instead of repeating them.
@@ -20,8 +22,10 @@ and no second call on an instrument that already has an open one.
 """
 
 import asyncio
+import math
 import os
 import re
+from collections import Counter
 import time
 from datetime import datetime, timezone
 
@@ -43,7 +47,17 @@ TRIAGE_PARALLEL = 3
 READ_PER_RUN = 80  # material articles read in full per run; the rest wait for the next one
 MIN_BODY_CHARS = 600  # shorter extractions are teasers or paywall stubs
 THINKING_TOKENS = 16384  # reasoning + answer budget for synthesis and critique
-SYNTHESIS_ARTICLES = 90
+SYNTHESIS_ARTICLES = 90  # stories (clusters of articles) handed to synthesis
+CLUSTER_POOL = 400  # material articles considered for clustering
+CLUSTER_SIMILARITY = 0.3
+CLUSTER_WINDOW_DAYS = 3
+# Outlets that relay other people's reporting: they widen coverage but are not independent sources.
+AGGREGATORS = {"Techmeme", "Hacker News", "Google News"}
+_STOPWORDS = frozenset(
+    "the a an and or of to in on for with from by at as is are was were be been it its this that after over amid "
+    "into says say said new will has have had not but than more about up down out off his her their they you your "
+    "our can could would may might report reports reported sources why what how stock stocks shares".split()
+)
 INSTRUMENT_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-=^]{0,11}$")
 
 PROFILE = os.environ.get(
@@ -100,6 +114,9 @@ Rules:
 - Most runs should produce NO new call. Return an empty list unless something clears a high bar.
 - At most {MAX_NEW_PER_RUN} calls. Horizon between {MIN_HORIZON} and {MAX_HORIZON} days; never shorter.
 - Liquid instruments only, as Yahoo Finance symbols: large-cap stocks (NVDA), ETFs (SMH, QQQ), major crypto (BTC-USD, ETH-USD).
+- "+N more" after a source lists the other outlets that ran the same story. Wide coverage means the
+  market has read it, which bears on what is priced in. It is corroboration only when outlets report
+  independently; several outlets repeating one original report are one source.
 - A call resting on a rumor needs corroboration from more than one item, or low conviction. An official
   action consistent with the rumor (an advisory, a moved deadline, an emergency directive) counts as
   corroboration: governments act on information the public does not have.
@@ -171,8 +188,76 @@ def _num(value) -> int | None:
     return int(m.group()) if m else None
 
 
+def _outlet(source: str) -> str:
+    """CNBC and CNBC Tech are one outlet."""
+    return re.sub(r"\s+(Tech|Technology|Finance|Markets)$", "", source or "").strip()
+
+
+def _words(text: str) -> list[str]:
+    text = re.sub(r"\([^)]*/[^)]*\)", " ", text)  # Techmeme's "(Author/Outlet)" suffix
+    return [w for w in re.findall(r"[a-z0-9][a-z0-9.\-]{2,}", text.lower()) if w not in _STOPWORDS]
+
+
+def _names(title: str) -> set[str]:
+    """Capitalised words and numbers in a headline: the companies, people, products and figures it is about."""
+    return {w.lower().strip(".,:;'\"") for w in re.findall(r"\b(?:[A-Z][\w\-]+|\d[\w.,\-]*)", title)} - _STOPWORDS
+
+
+def cluster(articles: list[dict]) -> list[dict]:
+    """Collapse articles about the same story into one item each, most important story first.
+
+    Two articles are the same story when their headline and summary are lexically close (TF-IDF
+    cosine), they were published within a few days, and they share names: a template headline
+    about a different company is not the same story. Each returned item is the best article of its
+    cluster (full text read, then materiality, then an outlet that reports rather than relays), with
+    `also` listing the other articles and `outlets` counting the outlets that reported it.
+    """
+    docs = [Counter(_words(f"{a['title']} {(a.get('summary') or '')[:200]}")) for a in articles]
+    df = Counter(w for doc in docs for w in doc)
+    vectors = []
+    for doc in docs:
+        # Smoothed IDF (never below 1): a story covered by many outlets must not have its own
+        # words discounted to nothing, or the biggest stories would be the hardest to cluster.
+        v = {w: (1 + math.log(c)) * (1 + math.log((len(docs) + 1) / (df[w] + 1))) for w, c in doc.items()}
+        norm = math.sqrt(sum(x * x for x in v.values())) or 1.0
+        vectors.append({w: x / norm for w, x in v.items()})
+    names = [_names(a["title"]) for a in articles]
+
+    def similar(i: int, j: int) -> bool:
+        a, b = (vectors[i], vectors[j]) if len(vectors[i]) <= len(vectors[j]) else (vectors[j], vectors[i])
+        cosine = sum(x * b.get(w, 0.0) for w, x in a.items())
+        return cosine >= CLUSTER_SIMILARITY and (len(names[i] & names[j]) >= 2 or cosine >= 0.5)
+
+    groups: list[list[int]] = []  # each compared through its first (earliest) member, so stories cannot chain
+    for i in sorted(range(len(articles)), key=lambda k: articles[k]["published"]):
+        for g in groups:
+            if articles[i]["published"] - articles[g[0]]["published"] <= CLUSTER_WINDOW_DAYS * 86400 and similar(i, g[0]):
+                g.append(i)
+                break
+        else:
+            groups.append([i])
+
+    stories = []
+    for g in groups:
+        members = sorted(
+            (articles[i] for i in g),
+            key=lambda a: (not a.get("digest"), -(a.get("materiality") or 0), a["source"] in AGGREGATORS, a["published"]),
+        )
+        lead = dict(members[0])
+        lead["materiality"] = max(a.get("materiality") or 0 for a in members)
+        lead["also"] = [{k: a.get(k) for k in ("source", "title", "url")} for a in members[1:]]
+        lead["outlets"] = len({_outlet(a["source"]) for a in members if a["source"] not in AGGREGATORS}) or 1
+        lead["latest"] = max(a["published"] for a in members)
+        stories.append(lead)
+    stories.sort(key=lambda a: (-a["materiality"], -a["outlets"], -a["latest"]))
+    return stories
+
+
 def _line(a: dict, summary_chars: int = 220) -> str:
     kind = f" | {a['kind']}" if a.get("kind") else ""
+    others = list(dict.fromkeys(_outlet(o["source"]) for o in a.get("also") or [] if _outlet(o["source"]) != _outlet(a["source"])))
+    if others:
+        kind = f" +{len(others)} more ({', '.join(others[:5])}){kind}"
     # A digest of the full text, when the article could be read, replaces the feed summary.
     detail = a.get("digest") or (a.get("summary") or "")[:summary_chars]
     summary = f" -- {detail}" if detail else ""
@@ -424,8 +509,12 @@ async def run() -> dict:
         triaged = await _triage(since, log)
         await _read(since, log)
 
-        articles = store.material_articles(since, 2, SYNTHESIS_ARTICLES)
-        material = len(articles)
+        pool = store.material_articles(since, 2, CLUSTER_POOL)
+        material = len(pool)
+        stories = cluster(pool)
+        articles = stories[:SYNTHESIS_ARTICLES]
+        if pool:
+            log.append(f"{material} material articles are {len(stories)} stories; the top {len(articles)} went to synthesis")
         open_calls = store.list_calls(status="open")
         if not articles:
             log.append("no material articles; nothing to synthesise")
@@ -464,7 +553,10 @@ async def run() -> dict:
                         "benchmark": benchmark,
                         "benchmark_entry": await price_of(benchmark) if benchmark else None,
                         "model": llm.MODEL,
-                        "evidence": [{k: a[k] for k in ("title", "url", "source", "published", "kind")} for a in cited],
+                        "evidence": [
+                            {**{k: a[k] for k in ("title", "url", "source", "published", "kind")}, "also": a.get("also") or []}
+                            for a in cited
+                        ],
                     }
                 )
                 accepted += 1
